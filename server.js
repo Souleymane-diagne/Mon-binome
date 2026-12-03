@@ -146,7 +146,7 @@ function startWorkerServer() {
     }
 
     async getAllUsers() {
-      const res = await this.request('users?select=*&order=created_at.desc');
+      const res = await this.request('users?select=*&order=created_at.desc&limit=5000');
       return Array.isArray(res.data) ? res.data : null;
     }
 
@@ -239,7 +239,7 @@ function startWorkerServer() {
       setTimeout(() => {
         this.flushLocal();
         this.saveScheduled = false;
-      }, 500);
+      }, 2000);
     }
 
     flushLocal() {
@@ -471,19 +471,86 @@ function startWorkerServer() {
     }
   }
 
-  // Rate Limiting anti-brute force
+  // Rate Limiting anti-brute force (optimisé pour 1000+ étudiants)
   const rateLimitMap = new Map();
-  function checkRateLimit(ip, limit = 25, windowMs = 60000) {
+  function checkRateLimit(key, limit = 30, windowMs = 60000) {
     const now = Date.now();
-    let record = rateLimitMap.get(ip);
+    let record = rateLimitMap.get(key);
     if (!record || now - record.resetTime > windowMs) {
       record = { count: 1, resetTime: now };
-      rateLimitMap.set(ip, record);
+      rateLimitMap.set(key, record);
       return true;
     }
     record.count++;
     return record.count <= limit;
   }
+
+  // Pool Multi-Clés IA (Rotation gratuite pour 1000+ étudiants) & Cache partagé
+  let aiKeyCursor = 0;
+  const aiCooldownMap = new Map(); // key:model -> timestamp de fin de pause
+  const aiResponseCache = new Map(); // prompt normalisé -> { text, expiresAt }
+
+  function parseKeyPool(clientKey, singleEnv, multiEnv) {
+    const list = [];
+    const pushClean = (raw) => {
+      if (typeof raw !== 'string') return;
+      const k = raw.trim().replace(/^["']|["']$/g, '');
+      if (k && k.length > 10 && !list.includes(k)) list.push(k);
+    };
+    if (clientKey) pushClean(clientKey);
+    if (multiEnv) {
+      String(multiEnv).split(/[\s,;]+/).forEach(pushClean);
+    }
+    if (singleEnv) pushClean(singleEnv);
+    return list;
+  }
+
+  function isPairCoolingDown(key, model) {
+    const until = aiCooldownMap.get(`${key}:${model}`);
+    if (!until) return false;
+    if (Date.now() > until) {
+      aiCooldownMap.delete(`${key}:${model}`);
+      return false;
+    }
+    return true;
+  }
+
+  function markPairCooldown(key, model, ms = 60000) {
+    aiCooldownMap.set(`${key}:${model}`, Date.now() + ms);
+  }
+
+  function getCachedAIReply(cacheKey) {
+    const entry = aiResponseCache.get(cacheKey);
+    if (!entry) return null;
+    if (Date.now() > entry.expiresAt) {
+      aiResponseCache.delete(cacheKey);
+      return null;
+    }
+    return entry.text;
+  }
+
+  function setCachedAIReply(cacheKey, text) {
+    if (!cacheKey || !text) return;
+    if (aiResponseCache.size >= 400) {
+      const oldestKey = aiResponseCache.keys().next().value;
+      if (oldestKey) aiResponseCache.delete(oldestKey);
+    }
+    aiResponseCache.set(cacheKey, { text, expiresAt: Date.now() + 30 * 60 * 1000 });
+  }
+
+  // Nettoyage mémoire périodique (adapté au plan gratuit 512 Mo)
+  setInterval(() => {
+    const now = Date.now();
+    for (const [k, v] of rateLimitMap.entries()) {
+      if (now - v.resetTime > 120000) rateLimitMap.delete(k);
+    }
+    for (const [k, until] of aiCooldownMap.entries()) {
+      if (now > until) aiCooldownMap.delete(k);
+    }
+    for (const [k, v] of aiResponseCache.entries()) {
+      if (now > v.expiresAt) aiResponseCache.delete(k);
+    }
+  }, 300000);
 
   // En-têtes de Sécurité de Niveau Entreprise ($10M Security Hardening)
   const SECURITY_HEADERS = {
@@ -601,9 +668,9 @@ function startWorkerServer() {
     // ================= API REST =================
     if (pathname.startsWith('/api/')) {
 
-      // Rate limit auth renforcé
+      // Rate limit auth compatible Wi-Fi universitaire (100 req/min par IP)
       if (pathname.startsWith('/api/auth/')) {
-        if (!checkRateLimit('auth_' + clientIP, 15, 60000)) {
+        if (!checkRateLimit('auth_' + clientIP, 100, 60000)) {
           return sendJSON(req, res, 429, { error: 'Trop de requêtes. Veuillez patienter une minute pour votre sécurité.' });
         }
       }
@@ -649,7 +716,7 @@ function startWorkerServer() {
             tasks: [],
             prayers: { Fajr: '05:45', Dhuhr: '13:05', Asr: '16:25', Maghrib: '18:48', Isha: '19:58' },
             stats: { streak: 1, completedTasksCount: 0, totalTasksCount: 0 },
-            settings: { prayerCity: createdUser.city, theme: 'dark' }
+            settings: { prayerCity: createdUser.city, theme: 'light' }
           });
 
           const token = generateToken(createdUser);
@@ -784,17 +851,43 @@ function startWorkerServer() {
         return;
       }
 
-      // POST /api/ai/chat (Proxy IA Conversationnel Gemini 1.5/2.0 Flash & Moteur d'Élite)
+      // POST /api/ai/chat (Proxy IA Multi-Clés, Cache Partagé & Bascule Gratuite 1000+ Étudiants)
       if (pathname === '/api/ai/chat' && method === 'POST') {
         try {
+          const authStudent = authenticate(req);
+          const aiThrottleKey = authStudent ? `ai_usr_${authStudent.id}` : `ai_ip_${clientIP}`;
+          const aiThrottleLimit = authStudent ? 20 : 80; // 20/min par étudiant connecté, 80/min par IP partagée
+          if (!checkRateLimit(aiThrottleKey, aiThrottleLimit, 60000)) {
+            return sendJSON(req, res, 200, {
+              success: false,
+              useLocal: true,
+              rateLimited: true,
+              error: 'Patientez quelques secondes avant votre prochaine question.'
+            });
+          }
+
           const body = await parseJSONBody(req);
           const { message, context, attachment, history, clientApiKey } = body;
-          const rawKey = clientApiKey || process.env.GEMINI_API_KEY || '';
-          const apiKey = typeof rawKey === 'string' ? rawKey.trim().replace(/^["']|["']$/g, '') : '';
 
-          if (!apiKey) {
-            console.warn('[AI Chat] Aucune clé Gemini active sur le serveur Render.');
-            return sendJSON(req, res, 200, { success: false, useLocal: true, message: 'Aucune clé Gemini active sur le serveur.' });
+          const geminiKeys = parseKeyPool(clientApiKey, process.env.GEMINI_API_KEY, process.env.GEMINI_API_KEYS);
+          const groqKeys = parseKeyPool('', process.env.GROQ_API_KEY, process.env.GROQ_API_KEYS);
+
+          if (geminiKeys.length === 0 && groqKeys.length === 0) {
+            console.warn('[AI Chat] Aucune clé Gemini/Groq active sur le serveur Render.');
+            return sendJSON(req, res, 200, { success: false, useLocal: true, message: 'Aucune clé IA active sur le serveur.' });
+          }
+
+          // Cache partagé pour questions générales identiques sans pièce jointe ni historique personnel
+          const cleanRawMsg = (message || '').trim();
+          const normalizedCacheKey = (!attachment && (!Array.isArray(history) || history.length <= 2) && cleanRawMsg.length >= 6 && cleanRawMsg.length <= 180)
+            ? cleanRawMsg.toLowerCase().replace(/\s+/g, ' ')
+            : null;
+
+          if (normalizedCacheKey) {
+            const cachedReply = getCachedAIReply(normalizedCacheKey);
+            if (cachedReply) {
+              return sendJSON(req, res, 200, { success: true, text: cachedReply, cached: true });
+            }
           }
 
           const systemPrompt = `Tu es « Mon Binôme », l'assistant d'élite interactif et le compagnon académique personnel des étudiants conçu par Souleymane Diagne.
@@ -809,7 +902,7 @@ Tes caractéristiques :
 Informations contextuelles en direct :
 ${context || ''}`;
 
-          let currentMsgText = (message || '').trim();
+          let currentMsgText = cleanRawMsg;
           if (attachment && attachment.content) {
             currentMsgText += `\n\n[Contenu du document joint : ${attachment.name}] :\n${attachment.content.substring(0, 30000)}`;
           }
@@ -819,7 +912,7 @@ ${context || ''}`;
           const recentHistory = Array.isArray(history) ? history.slice(-8) : [];
           if (recentHistory.length > 0) {
             const last = recentHistory[recentHistory.length - 1];
-            if (last.role === 'user' && last.content && last.content.trim() === (message || '').trim()) {
+            if (last.role === 'user' && last.content && last.content.trim() === cleanRawMsg) {
               recentHistory.pop();
             }
           }
@@ -863,93 +956,173 @@ ${context || ''}`;
             }
           }
 
-          // Payload standard Google Gemini v1beta
-          const payloadObj = {
-            systemInstruction: {
-              parts: [{ text: systemPrompt }]
-            },
-            contents
-          };
-
-          // Modèles Gemini officiels supportés sur ce compte par ordre de priorité
+          // Rotation équitable des clés + bascule automatique entre modèles gratuits
           const candidateModels = [
             'gemini-2.5-flash',
-            'gemini-flash-latest',
             'gemini-2.5-flash-lite',
+            'gemini-flash-latest',
             'gemini-flash-lite-latest',
             'gemini-3-flash-preview',
             'gemini-2.5-pro'
           ];
+
           let finalReply = null;
           const modelErrors = [];
 
-          for (const model of candidateModels) {
-            try {
-              const genConfig = {
-                temperature: 0.75,
-                maxOutputTokens: 4096
-              };
-              // Désactiver le délai de réflexion sur 2.5 Flash pour des réponses instantanées (1-3s)
-              if (model === 'gemini-2.5-flash' || model === 'gemini-2.5-flash-lite') {
-                genConfig.thinkingConfig = { thinkingBudget: 0 };
-              }
+          if (geminiKeys.length > 0) {
+            const startKeyIdx = aiKeyCursor % geminiKeys.length;
+            aiKeyCursor = (aiKeyCursor + 1) % geminiKeys.length;
 
-              const modelPayload = JSON.stringify({
-                systemInstruction: payloadObj.systemInstruction,
-                contents: payloadObj.contents,
-                generationConfig: genConfig
-              });
+            // Construire l'ordre de rotation des clés
+            const orderedKeys = [];
+            for (let k = 0; k < geminiKeys.length; k++) {
+              orderedKeys.push(geminiKeys[(startKeyIdx + k) % geminiKeys.length]);
+            }
 
-              const resData = await new Promise((resolve, reject) => {
-                const geminiReq = https.request({
-                  hostname: 'generativelanguage.googleapis.com',
-                  port: 443,
-                  path: `/v1beta/models/${model}:generateContent?key=${apiKey}`,
-                  method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json',
-                    'Content-Length': Buffer.byteLength(modelPayload)
+            // Essayer chaque modèle en répartissant sur les clés actives non en pause
+            outerLoop:
+            for (const model of candidateModels) {
+              for (const activeKey of orderedKeys) {
+                if (isPairCoolingDown(activeKey, model)) continue;
+
+                try {
+                  const genConfig = {
+                    temperature: 0.75,
+                    maxOutputTokens: 4096
+                  };
+                  if (model === 'gemini-2.5-flash' || model === 'gemini-2.5-flash-lite') {
+                    genConfig.thinkingConfig = { thinkingBudget: 0 };
                   }
-                }, (geminiRes) => {
-                  let str = '';
-                  geminiRes.on('data', (chk) => str += chk);
-                  geminiRes.on('end', () => resolve({ statusCode: geminiRes.statusCode, data: str }));
-                });
 
-                geminiReq.on('error', (err) => reject(err));
-                geminiReq.setTimeout(18000, () => {
-                  geminiReq.destroy();
-                  reject(new Error('Timeout Gemini API (18s)'));
-                });
-                geminiReq.write(modelPayload);
-                geminiReq.end();
-              });
+                  const modelPayload = JSON.stringify({
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    contents,
+                    generationConfig: genConfig
+                  });
 
-              const parsed = JSON.parse(resData.data);
-              const replyText = parsed.candidates?.[0]?.content?.parts?.[0]?.text;
-              if (replyText) {
-                console.log(`[Gemini API] Succès avec le modèle ${model}`);
-                finalReply = replyText;
-                break;
-              } else {
-                const errMsg = parsed.error?.message || `Status ${resData.statusCode}`;
-                modelErrors.push(`${model}: ${errMsg}`);
-                console.warn(`[Gemini API] Modèle ${model} échoué : ${errMsg}`);
+                  const resData = await new Promise((resolve, reject) => {
+                    const geminiReq = https.request({
+                      hostname: 'generativelanguage.googleapis.com',
+                      port: 443,
+                      path: `/v1beta/models/${model}:generateContent?key=${activeKey}`,
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        'Content-Length': Buffer.byteLength(modelPayload)
+                      }
+                    }, (geminiRes) => {
+                      let str = '';
+                      geminiRes.on('data', (chk) => str += chk);
+                      geminiRes.on('end', () => resolve({ statusCode: geminiRes.statusCode, data: str }));
+                    });
+
+                    geminiReq.on('error', (err) => reject(err));
+                    geminiReq.setTimeout(16000, () => {
+                      geminiReq.destroy();
+                      reject(new Error('Timeout Gemini API (16s)'));
+                    });
+                    geminiReq.write(modelPayload);
+                    geminiReq.end();
+                  });
+
+                  const parsed = JSON.parse(resData.data);
+                  const replyText = parsed.candidates?.[0]?.content?.parts?.[0]?.text;
+                  if (replyText) {
+                    console.log(`[Gemini API] Succès (${model})`);
+                    finalReply = replyText;
+                    break outerLoop;
+                  }
+
+                  const errMsg = parsed.error?.message || `Status ${resData.statusCode}`;
+                  if (resData.statusCode === 429 || resData.statusCode === 503 || /quota|rate|limit/i.test(errMsg)) {
+                    markPairCooldown(activeKey, model, 60000);
+                  } else if (resData.statusCode === 404 || resData.statusCode === 400) {
+                    markPairCooldown(activeKey, model, 600000);
+                  }
+                  modelErrors.push(`${model}: ${errMsg}`);
+                } catch (err) {
+                  modelErrors.push(`${model}: ${err.message}`);
+                }
               }
-            } catch (err) {
-              modelErrors.push(`${model}: ${err.message}`);
-              console.warn(`[Gemini API] Erreur appel modèle ${model} : ${err.message}`);
+            }
+          }
+
+          // Secours gratuit Groq (si configuré dans Render : GROQ_API_KEY / GROQ_API_KEYS)
+          if (!finalReply && groqKeys.length > 0) {
+            const groqModels = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
+            const groqMessages = [{ role: 'system', content: systemPrompt }];
+            contents.forEach((c) => {
+              groqMessages.push({
+                role: c.role === 'model' ? 'assistant' : 'user',
+                content: c.parts?.[0]?.text || ''
+              });
+            });
+
+            groqLoop:
+            for (const gModel of groqModels) {
+              for (const gKey of groqKeys) {
+                if (isPairCoolingDown(gKey, gModel)) continue;
+                try {
+                  const groqPayload = JSON.stringify({
+                    model: gModel,
+                    messages: groqMessages,
+                    temperature: 0.75,
+                    max_tokens: 4096
+                  });
+
+                  const gResData = await new Promise((resolve, reject) => {
+                    const gReq = https.request({
+                      hostname: 'api.groq.com',
+                      port: 443,
+                      path: '/openai/v1/chat/completions',
+                      method: 'POST',
+                      headers: {
+                        'Authorization': `Bearer ${gKey}`,
+                        'Content-Type': 'application/json',
+                        'Content-Length': Buffer.byteLength(groqPayload)
+                      }
+                    }, (gRes) => {
+                      let str = '';
+                      gRes.on('data', (chk) => str += chk);
+                      gRes.on('end', () => resolve({ statusCode: gRes.statusCode, data: str }));
+                    });
+                    gReq.on('error', reject);
+                    gReq.setTimeout(15000, () => {
+                      gReq.destroy();
+                      reject(new Error('Timeout Groq API'));
+                    });
+                    gReq.write(groqPayload);
+                    gReq.end();
+                  });
+
+                  const parsed = JSON.parse(gResData.data);
+                  const replyText = parsed.choices?.[0]?.message?.content;
+                  if (replyText) {
+                    console.log(`[Groq API] Succès secours gratuit (${gModel})`);
+                    finalReply = replyText;
+                    break groqLoop;
+                  }
+                  if (gResData.statusCode === 429) {
+                    markPairCooldown(gKey, gModel, 60000);
+                  }
+                } catch (err) {
+                  modelErrors.push(`${gModel}: ${err.message}`);
+                }
+              }
             }
           }
 
           if (finalReply) {
+            if (normalizedCacheKey && !cleanRawMsg.toLowerCase().includes('mon planning')) {
+              setCachedAIReply(normalizedCacheKey, finalReply);
+            }
             return sendJSON(req, res, 200, { success: true, text: finalReply });
           }
 
           return sendJSON(req, res, 200, {
             success: false,
             useLocal: true,
-            error: modelErrors.join(' | ') || 'Erreur inconnue de génération Gemini'
+            error: modelErrors.join(' | ') || 'Quota temporairement saturé, bascule locale.'
           });
 
         } catch (err) {

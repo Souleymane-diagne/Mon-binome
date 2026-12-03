@@ -581,9 +581,10 @@ Dites-moi simplement : **« Ajoute une tâche réviser ${title.replace(/\.[^/.]+
   async callAIBackendOrGemini(userMessage, context, attachment, history, settings) {
     // 1. Essayer le proxy serveur sécurisé /api/ai/chat avec historique
     try {
+      const headers = window.authManager ? window.authManager.getAuthHeaders() : { 'Content-Type': 'application/json' };
       const serverRes = await fetch('/api/ai/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           message: userMessage,
           context,
