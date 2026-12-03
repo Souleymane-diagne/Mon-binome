@@ -217,6 +217,14 @@ function startWorkerServer() {
         if (fs.existsSync(DB_FILE)) {
           const raw = fs.readFileSync(DB_FILE, 'utf-8');
           this.localData = JSON.parse(raw);
+          if (Array.isArray(this.localData.users)) {
+            this.localData.users = this.localData.users.map((u) => ({
+              ...u,
+              password_hash: u.password_hash || u.passwordHash,
+              created_at: u.created_at || u.createdAt,
+              last_login_at: u.last_login_at || u.lastLoginAt
+            }));
+          }
         } else {
           this.flushLocal();
         }
@@ -418,8 +426,18 @@ function startWorkerServer() {
   }
 
   function verifyPassword(password, salt, hash) {
-    const testHash = hashPassword(password, salt);
-    return crypto.timingSafeEqual(Buffer.from(testHash, 'hex'), Buffer.from(hash, 'hex'));
+    if (typeof password !== 'string' || !password || typeof salt !== 'string' || !salt || typeof hash !== 'string' || !hash) {
+      return false;
+    }
+    try {
+      const testHash = hashPassword(password, salt);
+      const bufA = Buffer.from(testHash, 'hex');
+      const bufB = Buffer.from(hash, 'hex');
+      if (bufA.length === 0 || bufA.length !== bufB.length) return false;
+      return crypto.timingSafeEqual(bufA, bufB);
+    } catch (e) {
+      return false;
+    }
   }
 
   function generateToken(user) {
@@ -663,9 +681,18 @@ function startWorkerServer() {
           }
 
           const cleanEmail = email.trim().toLowerCase();
-          const user = await db.getUserByEmail(cleanEmail);
+          let user = await db.getUserByEmail(cleanEmail);
+          const localFallbackUser = db.localData.users.find((u) => u.email.toLowerCase() === cleanEmail);
 
-          if (!user || !verifyPassword(password, user.salt, user.password_hash)) {
+          // Fallback sécurisé si l'enregistrement cloud est incomplet (ex: schéma sans salt/hash)
+          if (user && (!(user.password_hash || user.passwordHash) || !(user.salt || user.password_salt)) && localFallbackUser) {
+            user = localFallbackUser;
+          }
+
+          const userSalt = user ? (user.salt || user.password_salt) : null;
+          const userHash = user ? (user.password_hash || user.passwordHash) : null;
+
+          if (!user || !verifyPassword(password, userSalt, userHash)) {
             return sendJSON(req, res, 401, { error: 'Email ou mot de passe incorrect.' });
           }
 
@@ -708,7 +735,7 @@ function startWorkerServer() {
             email: user.email,
             role: user.role,
             city: user.city,
-            createdAt: user.created_at
+            createdAt: user.created_at || user.createdAt
           }
         });
       }
@@ -995,8 +1022,8 @@ ${context || ''}`;
               role: u.role,
               city: u.city || 'Dakar',
               status: u.status || 'active',
-              createdAt: u.created_at,
-              lastLoginAt: u.last_login_at,
+              createdAt: u.created_at || u.createdAt,
+              lastLoginAt: u.last_login_at || u.lastLoginAt,
               coursesCount: (data.courses || []).length,
               tasksDone: data.stats?.completedTasksCount || 0,
               streak: data.stats?.streak || 0
