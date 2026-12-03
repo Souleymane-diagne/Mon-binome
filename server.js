@@ -490,7 +490,7 @@ function startWorkerServer() {
   const aiCooldownMap = new Map(); // key:model -> timestamp de fin de pause
   const aiResponseCache = new Map(); // prompt normalisé -> { text, expiresAt }
 
-  function parseKeyPool(clientKey, singleEnv, multiEnv) {
+  function parseKeyPool(clientKey, envPrefix) {
     const list = [];
     const pushClean = (raw) => {
       if (typeof raw !== 'string') return;
@@ -498,10 +498,13 @@ function startWorkerServer() {
       if (k && k.length > 10 && !list.includes(k)) list.push(k);
     };
     if (clientKey) pushClean(clientKey);
-    if (multiEnv) {
-      String(multiEnv).split(/[\s,;]+/).forEach(pushClean);
-    }
-    if (singleEnv) pushClean(singleEnv);
+    Object.keys(process.env)
+      .filter((name) => name.toUpperCase().startsWith(envPrefix.toUpperCase()))
+      .sort()
+      .forEach((name) => {
+        const val = process.env[name];
+        if (val) String(val).split(/[\s,;]+/).forEach(pushClean);
+      });
     return list;
   }
 
@@ -830,21 +833,25 @@ function startWorkerServer() {
         }
       }
 
-      // GET /api/ai/models (Découverte dynamique des modèles supportés)
+      // GET /api/ai/models (Découverte dynamique des modèles supportés + compteur de clés actives)
       if (pathname === '/api/ai/models' && method === 'GET') {
-        const rawKey = process.env.GEMINI_API_KEY || '';
-        const apiKey = typeof rawKey === 'string' ? rawKey.trim().replace(/^["']|["']$/g, '') : '';
-        if (!apiKey) return sendJSON(req, res, 200, { success: false, message: 'Aucune clé GEMINI_API_KEY sur le serveur' });
+        const keys = parseKeyPool('', 'GEMINI_API_KEY');
+        const groqs = parseKeyPool('', 'GROQ_API_KEY');
+        if (keys.length === 0) return sendJSON(req, res, 200, { success: false, activeGeminiKeys: 0, activeGroqKeys: groqs.length, message: 'Aucune clé GEMINI_API_KEY sur le serveur' });
 
-        https.get(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`, (gRes) => {
+        https.get('https://generativelanguage.googleapis.com/v1beta/models', {
+          headers: { 'x-goog-api-key': keys[0] }
+        }, (gRes) => {
           let str = '';
           gRes.on('data', chunk => str += chunk);
           gRes.on('end', () => {
             try {
               const parsed = JSON.parse(str);
+              parsed.activeGeminiKeys = keys.length;
+              parsed.activeGroqKeys = groqs.length;
               return sendJSON(req, res, 200, parsed);
             } catch (e) {
-              return sendJSON(req, res, 200, { error: e.message, raw: str });
+              return sendJSON(req, res, 200, { error: e.message, raw: str, activeGeminiKeys: keys.length });
             }
           });
         }).on('error', err => sendJSON(req, res, 500, { error: err.message }));
@@ -869,8 +876,8 @@ function startWorkerServer() {
           const body = await parseJSONBody(req);
           const { message, context, attachment, history, clientApiKey } = body;
 
-          const geminiKeys = parseKeyPool(clientApiKey, process.env.GEMINI_API_KEY, process.env.GEMINI_API_KEYS);
-          const groqKeys = parseKeyPool('', process.env.GROQ_API_KEY, process.env.GROQ_API_KEYS);
+          const geminiKeys = parseKeyPool(clientApiKey, 'GEMINI_API_KEY');
+          const groqKeys = parseKeyPool('', 'GROQ_API_KEY');
 
           if (geminiKeys.length === 0 && groqKeys.length === 0) {
             console.warn('[AI Chat] Aucune clé Gemini/Groq active sur le serveur Render.');
@@ -1004,10 +1011,11 @@ ${context || ''}`;
                     const geminiReq = https.request({
                       hostname: 'generativelanguage.googleapis.com',
                       port: 443,
-                      path: `/v1beta/models/${model}:generateContent?key=${activeKey}`,
+                      path: `/v1beta/models/${model}:generateContent`,
                       method: 'POST',
                       headers: {
                         'Content-Type': 'application/json',
+                        'x-goog-api-key': activeKey,
                         'Content-Length': Buffer.byteLength(modelPayload)
                       }
                     }, (geminiRes) => {
