@@ -841,14 +841,8 @@ ${context || ''}`;
             systemInstruction: {
               parts: [{ text: systemPrompt }]
             },
-            contents,
-            generationConfig: {
-              temperature: 0.75,
-              maxOutputTokens: 2048
-            }
+            contents
           };
-
-          const payload = JSON.stringify(payloadObj);
 
           // Modèles Gemini officiels supportés sur ce compte par ordre de priorité
           const candidateModels = [
@@ -856,14 +850,29 @@ ${context || ''}`;
             'gemini-flash-latest',
             'gemini-2.5-flash-lite',
             'gemini-flash-lite-latest',
-            'gemini-2.5-pro',
-            'gemini-1.5-flash'
+            'gemini-3-flash-preview',
+            'gemini-2.5-pro'
           ];
           let finalReply = null;
-          let lastError = null;
+          const modelErrors = [];
 
           for (const model of candidateModels) {
             try {
+              const genConfig = {
+                temperature: 0.75,
+                maxOutputTokens: 4096
+              };
+              // Désactiver le délai de réflexion sur 2.5 Flash pour des réponses instantanées (1-3s)
+              if (model === 'gemini-2.5-flash' || model === 'gemini-2.5-flash-lite') {
+                genConfig.thinkingConfig = { thinkingBudget: 0 };
+              }
+
+              const modelPayload = JSON.stringify({
+                systemInstruction: payloadObj.systemInstruction,
+                contents: payloadObj.contents,
+                generationConfig: genConfig
+              });
+
               const resData = await new Promise((resolve, reject) => {
                 const geminiReq = https.request({
                   hostname: 'generativelanguage.googleapis.com',
@@ -872,7 +881,7 @@ ${context || ''}`;
                   method: 'POST',
                   headers: {
                     'Content-Type': 'application/json',
-                    'Content-Length': Buffer.byteLength(payload)
+                    'Content-Length': Buffer.byteLength(modelPayload)
                   }
                 }, (geminiRes) => {
                   let str = '';
@@ -881,11 +890,11 @@ ${context || ''}`;
                 });
 
                 geminiReq.on('error', (err) => reject(err));
-                geminiReq.setTimeout(12000, () => {
+                geminiReq.setTimeout(18000, () => {
                   geminiReq.destroy();
-                  reject(new Error('Timeout Gemini API'));
+                  reject(new Error('Timeout Gemini API (18s)'));
                 });
-                geminiReq.write(payload);
+                geminiReq.write(modelPayload);
                 geminiReq.end();
               });
 
@@ -896,11 +905,12 @@ ${context || ''}`;
                 finalReply = replyText;
                 break;
               } else {
-                lastError = parsed.error?.message || `Status ${resData.statusCode}`;
-                console.warn(`[Gemini API] Modèle ${model} échoué : ${lastError}`);
+                const errMsg = parsed.error?.message || `Status ${resData.statusCode}`;
+                modelErrors.push(`${model}: ${errMsg}`);
+                console.warn(`[Gemini API] Modèle ${model} échoué : ${errMsg}`);
               }
             } catch (err) {
-              lastError = err.message;
+              modelErrors.push(`${model}: ${err.message}`);
               console.warn(`[Gemini API] Erreur appel modèle ${model} : ${err.message}`);
             }
           }
@@ -912,7 +922,7 @@ ${context || ''}`;
           return sendJSON(req, res, 200, {
             success: false,
             useLocal: true,
-            error: lastError || 'Erreur inconnue de génération Gemini'
+            error: modelErrors.join(' | ') || 'Erreur inconnue de génération Gemini'
           });
 
         } catch (err) {
@@ -1097,6 +1107,7 @@ ${context || ''}`;
         const ext = path.extname(filePath).toLowerCase();
         const contentType = MIME_TYPES[ext] || 'application/octet-stream';
         const isHTML = ext === '.html';
+        const isNoCacheAsset = isHTML || ext === '.js' || ext === '.css' || ext === '.webmanifest';
 
         if (['.png', '.jpg', '.jpeg', '.webp', '.ico', '.svg'].includes(ext)) {
           const imgHeaders = {
@@ -1115,8 +1126,8 @@ ${context || ''}`;
           'Content-Type': contentType,
           'ETag': etag,
           'Last-Modified': mtime,
-          'Cache-Control': isHTML ? 'no-cache, no-store, must-revalidate' : 'public, max-age=604800, stale-while-revalidate=86400',
-          ...(isHTML ? { 'Pragma': 'no-cache', 'Expires': '0' } : {})
+          'Cache-Control': isNoCacheAsset ? 'no-cache, no-store, must-revalidate' : 'public, max-age=604800',
+          ...(isNoCacheAsset ? { 'Pragma': 'no-cache', 'Expires': '0' } : {})
         };
 
         sendCompressedResponse(req, res, 200, headers, content);

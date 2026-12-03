@@ -164,35 +164,43 @@ ${tasksDesc}
 `;
   }
 
-  // ================= 1. MOTEUR CONVERSATIONNEL NATUREL (CHATGPT / GEMINI STYLE) =================
+  // ================= 1. MOTEUR CONVERSATIONNEL NATUREL (FALLBACK HORS-LIGNE) =================
   detectCasualGreetingOrChitchat(prompt) {
     if (!prompt) return null;
     const lower = prompt.toLowerCase().trim().replace(/[.,!?;:()]/g, '');
+    const words = lower.split(/\s+/).filter(Boolean);
 
-    // Salutations
-    if (/^(hey|heyy|heyyy|hi|hello|salut|slt|cc|coucou|bonjour|bjr|bonsoir|bsr|salam|salam alaykoum|assalamou aleykoum|yo|wesh|re|hola|holà)\b/i.test(lower)) {
-      if (lower.includes('cv') || lower.includes('ca va') || lower.includes('ça va') || lower.includes('comment vas tu') || lower.includes('comment tu vas') || lower.includes('la forme') || lower.includes('bien ou quoi')) {
+    // Ne jamais intercepter une vraie demande (ex: "Bonjour résume ce cours...")
+    if (words.length > 6 || /\b(explique|r[ée]sume|fais|cr[ée]e?r?|code|corrige|bug|site|ajoute|calcul|exercice|devoir|cours|pourquoi|comment|quel|quelle|quand|combien)\b/i.test(lower)) {
+      if (!/^(comment vas[- ]tu|comment tu vas|comment tu te portes|c'est quoi ton nom|qui es tu)$/i.test(lower)) {
+        return null;
+      }
+    }
+
+    // Salutations pures
+    if (/^(hey+|hi|hello|salut|slt|cc|coucou|bonjour|bjr|bonsoir|bsr|salam|salam alaykoum|assalamou aleykoum|yo|wesh|re|hola|hol[àa])(\s+(cv|ca va|ça va|comment vas tu|comment tu vas|la forme|mon bin[ôo]me))?$/i.test(lower)) {
+      if (lower.includes('cv') || lower.includes('ca va') || lower.includes('ça va') || lower.includes('comment vas tu') || lower.includes('comment tu vas') || lower.includes('la forme')) {
         return `Salut ! Ça va super bien, alhamdulillah ! 😊 Et toi, comment vas-tu aujourd'hui ? Comment se passent tes études et ta journée ?`;
       }
       return `Salut ! Ravi de te voir. Comment se passe ta journée ? Je suis prêt à t'aider pour tes cours, tes révisions, tes projets ou répondre à tes questions ! Que fait-on ensemble ?`;
     }
 
     // Demande de nouvelles
-    if (/^(cv|ca va|ça va|tu vas bien|comment vas tu|comment tu vas|comment tu te portes)\b/i.test(lower)) {
+    if (/^(cv|ca va|ça va|tu vas bien|comment vas[- ]tu|comment tu vas|comment tu te portes)$/i.test(lower)) {
       return `Ça va très bien, merci ! Toujours en pleine forme et motivé pour t'accompagner. Et toi, tout se passe bien de ton côté ? Tu as des cours ou des révisions en vue aujourd'hui ?`;
     }
 
     // Réponses d'état
-    if (/^(oui et toi|oui ca va|ca va bien|oui merci|alhamdulillah|bien merci|tranquille|trankil|super|impeccable)\b/i.test(lower)) {
+    if (/^(oui et toi|oui ca va|ca va bien|ça va bien|oui merci|alhamdulillah|bien merci|tranquille|trankil|super|impeccable)$/i.test(lower)) {
       return `Alhamdulillah, excellent ! C'est un plaisir de l'entendre. Qu'est-ce qu'on travaille ou organise ensemble ? N'hésite pas, je suis là pour toi !`;
     }
 
-    if (/^(fatigu[ée]|un peu fatigu[ée]|stress[ée]|pas trop|dur)\b/i.test(lower)) {
+    if (/^(fatigu[ée]|un peu fatigu[ée]|stress[ée]|pas trop|dur)$/i.test(lower)) {
       return `Je comprends tout à fait, les études demandent beaucoup d'énergie. Prends un instant pour respirer profondément et boire un verre d'eau. N'oublie pas : une pause bien méritée fait partie intégrante de la réussite ! Veux-tu qu'on organise une session de révision courte et légère de 25 minutes (méthode Pomodoro) ?`;
     }
 
     // Identité
-    if (/^(qui es tu|c'est quoi ton nom|qui t'a cr[éeè]|tu sers [aà] quoi|pr[éeè]sente toi)\b/i.test(lower)) {
+    if (/^(qui es[- ]tu|c'est quoi ton nom|qui t'a cr[éeè]|tu sers [aà] quoi|pr[éeè]sente[- ]toi)$/i.test(lower)) {
       return `Je suis **Mon Binôme**, ton assistant intelligent et ton compagnon personnel conçu par **Souleymane Diagne** 🎓.
 
 Je suis conçu pour t'épauler au quotidien :
@@ -206,7 +214,7 @@ Comment puis-je t'être utile en ce moment ?`;
     }
 
     // Remerciements
-    if (/^(merci|merci beaucoup|merci bien|choukrane|merci infiniment|t'es le meilleur|super merci)\b/i.test(lower)) {
+    if (/^(merci|merci beaucoup|merci bien|choukrane|merci infiniment|t'es le meilleur|super merci)$/i.test(lower)) {
       return `Avec grand plaisir ! C'est toujours une fierté de t'accompagner vers la réussite. N'hésite jamais si tu as la moindre question ou besoin d'un coup de main ! 🚀`;
     }
 
@@ -534,54 +542,39 @@ Dites-moi simplement : **« Ajoute une tâche réviser ${title.replace(/\.[^/.]+
   async processMessage(userMessage, attachment = null, history = []) {
     const settings = window.appStorage.getSettings();
     const liveContext = this.getLiveContext();
+    const effectiveMessage = (userMessage || '').trim() || (attachment ? `Analyse et résume ce document (${attachment.name}) avec les notions clés et un quiz de 3 questions.` : 'Bonjour !');
 
-    // A. Salutations et dialogue naturel interactif (comme ChatGPT / Gemini)
-    const casualReply = this.detectCasualGreetingOrChitchat(userMessage);
-    if (casualReply) {
-      return { text: casualReply };
-    }
+    // A. Détection d'action automatique sur l'emploi du temps
+    const action = this.detectActionIntent(effectiveMessage);
 
-    // B. Détection d'action automatique sur l'emploi du temps
-    const action = this.detectActionIntent(userMessage);
-
-    // C. Détection de création de site web
-    const siteTheme = this.detectWebsiteCreationIntent(userMessage);
-    if (siteTheme) {
-      const cloudReply = await this.callAIBackendOrGemini(userMessage, liveContext, attachment, history, settings);
-      if (cloudReply) return { text: cloudReply, action };
-
-      const siteReply = this.generateWebsiteResponse(siteTheme, userMessage);
-      return { text: siteReply, action };
-    }
-
-    // D. Détection d'exploitation de document ou cours (pièce jointe OU texte collé)
-    if (this.detectDocumentSummaryIntent(userMessage, attachment)) {
-      const cloudReply = await this.callAIBackendOrGemini(userMessage, liveContext, attachment, history, settings);
-      if (cloudReply) return { text: cloudReply, action };
-
-      const textToSummarize = (attachment && attachment.content) ? attachment.content : userMessage;
-      const title = (attachment && attachment.name) ? attachment.name : 'Cours soumis';
-      const summaryReply = this.generateDeepDocumentSummary(textToSummarize, title);
-      return { text: summaryReply, action };
-    }
-
-    // E. Détection de débogage de code ou bug de site
-    if (this.detectCodeOrBugIntent(userMessage)) {
-      const cloudReply = await this.callAIBackendOrGemini(userMessage, liveContext, attachment, history, settings);
-      if (cloudReply) return { text: cloudReply, action };
-
-      const bugReply = this.generateBugFixResponse(userMessage, attachment);
-      return { text: bugReply, action };
-    }
-
-    // F. Appel Cloud Gemini (avec mémoire conversationnelle multi-tours)
-    const cloudResponse = await this.callAIBackendOrGemini(userMessage, liveContext, attachment, history, settings);
+    // B. Appel Cloud Gemini (style ChatGPT / Gemini avec mémoire multi-tours)
+    const cloudResponse = await this.callAIBackendOrGemini(effectiveMessage, liveContext, attachment, history, settings);
     if (cloudResponse) {
       return { text: cloudResponse, action };
     }
 
-    // G. Réponse locale conversationnelle et pédagogique
-    const localReply = this.generateLocalPedagogicalResponse(userMessage, liveContext, attachment, action);
+    // C. Fallbacks locaux intelligents (si hors-ligne ou quota API atteint)
+    if (!attachment) {
+      const casualReply = this.detectCasualGreetingOrChitchat(effectiveMessage);
+      if (casualReply) return { text: casualReply };
+    }
+
+    const siteTheme = this.detectWebsiteCreationIntent(effectiveMessage);
+    if (siteTheme) {
+      return { text: this.generateWebsiteResponse(siteTheme, effectiveMessage), action };
+    }
+
+    if (this.detectDocumentSummaryIntent(effectiveMessage, attachment)) {
+      const textToSummarize = (attachment && attachment.content) ? attachment.content : effectiveMessage;
+      const title = (attachment && attachment.name) ? attachment.name : 'Cours soumis';
+      return { text: this.generateDeepDocumentSummary(textToSummarize, title), action };
+    }
+
+    if (this.detectCodeOrBugIntent(effectiveMessage)) {
+      return { text: this.generateBugFixResponse(effectiveMessage, attachment), action };
+    }
+
+    const localReply = this.generateLocalPedagogicalResponse(effectiveMessage, liveContext, attachment, action);
     return { text: localReply, action };
   }
 
@@ -605,9 +598,12 @@ Dites-moi simplement : **« Ajoute une tâche réviser ${title.replace(/\.[^/.]+
         if (json.success && json.text) {
           return json.text;
         }
+        if (json.error) {
+          console.warn('[AI Proxy] Réponse serveur fallback :', json.error);
+        }
       }
     } catch (e) {
-      console.warn('[AI Proxy] Serveur non joignable, bascule...');
+      console.warn('[AI Proxy] Serveur non joignable, bascule...', e.message);
     }
 
     // 2. Essayer Gemini direct si l'étudiant a mis sa clé dans les réglages
@@ -685,20 +681,22 @@ ${context}`;
       }
     }
 
-    const payload = {
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents,
-      generationConfig: { temperature: 0.75, maxOutputTokens: 2048 }
-    };
-
-    const models = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-1.5-flash'];
+    const models = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-flash-lite-latest'];
     for (const model of models) {
       try {
+        const genConfig = { temperature: 0.75, maxOutputTokens: 4096 };
+        if (model === 'gemini-2.5-flash' || model === 'gemini-2.5-flash-lite') {
+          genConfig.thinkingConfig = { thinkingBudget: 0 };
+        }
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${cleanKey}`;
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents,
+            generationConfig: genConfig
+          })
         });
 
         if (res.ok) {

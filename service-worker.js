@@ -1,19 +1,19 @@
-const CACHE_NAME = 'mon-binome-v2.1.1';
+const CACHE_NAME = 'mon-binome-v2.2.0';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/app.css',
-  './js/app.js',
-  './js/storage.js',
-  './js/audio.js',
-  './js/notifications.js',
-  './js/prayers.js',
-  './js/courses.js',
-  './js/tasks.js',
-  './js/auth.js',
-  './js/admin.js',
-  './js/ai.js',
+  './css/app.css?v=2.2.0',
+  './js/app.js?v=2.2.0',
+  './js/storage.js?v=2.2.0',
+  './js/audio.js?v=2.2.0',
+  './js/notifications.js?v=2.2.0',
+  './js/prayers.js?v=2.2.0',
+  './js/courses.js?v=2.2.0',
+  './js/tasks.js?v=2.2.0',
+  './js/auth.js?v=2.2.0',
+  './js/admin.js?v=2.2.0',
+  './js/ai.js?v=2.2.0',
   './images/logo-official.png',
   './images/logo-monbinom.png',
   './images/robot-hero-full.png',
@@ -24,10 +24,7 @@ const ASSETS_TO_CACHE = [
   './images/cta-banner-bg.png',
   './icons/icon.svg',
   './icons/icon-192.png',
-  './icons/icon-512.png',
-  'https://cdn.tailwindcss.com',
-  'https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js',
-  'https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.js'
+  './icons/icon-512.png'
 ];
 
 // Install: Cache initial shell
@@ -63,8 +60,8 @@ self.addEventListener('activate', (event) => {
 
 // Fetch: Network first with Cache fallback for freshness + offline resilience
 self.addEventListener('fetch', (event) => {
-  // Ignore non-GET requests or chrome-extension URLs
-  if (event.request.method !== 'GET' || !event.request.url.startsWith('http')) {
+  // Ignore non-GET requests, API endpoints, or chrome-extension URLs
+  if (event.request.method !== 'GET' || !event.request.url.startsWith('http') || event.request.url.includes('/api/')) {
     return;
   }
 

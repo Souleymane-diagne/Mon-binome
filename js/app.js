@@ -598,10 +598,10 @@ class AppController {
             <button onclick="window.appController.sendQuickPrompt('Salut ! Comment tu vas aujourd\\'hui ?')" class="px-3 py-1.5 rounded-full bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-bold border border-blue-200 dark:border-blue-700 hover:bg-blue-100 transition">
               👋 Discuter
             </button>
-            <button onclick="window.appController.sendQuickPrompt('Explique-moi un concept difficile simplement : ')" class="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold hover:bg-blue-50 transition">
+            <button onclick="window.appController.sendQuickPrompt('Explique-moi ce concept simplement : ', false)" class="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold hover:bg-blue-50 transition">
               💡 M'expliquer un cours
             </button>
-            <button onclick="window.appController.sendQuickPrompt('Crée un site web interactif pour mon projet : ')" class="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold hover:bg-blue-50 transition">
+            <button onclick="window.appController.sendQuickPrompt('Crée un site web interactif et complet pour : ', false)" class="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold hover:bg-blue-50 transition">
               🌐 Créer un site
             </button>
           </div>
@@ -643,12 +643,12 @@ class AppController {
       const c = action.data;
       const days = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
       return `
-        <div class="mt-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs">
-          <div class="font-extrabold text-emerald-400 mb-1 flex items-center gap-1.5">
+        <div class="mt-3 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-xs">
+          <div class="font-extrabold text-emerald-700 dark:text-emerald-400 mb-1 flex items-center gap-1.5">
             <span>📅 Proposition d'ajout au planning</span>
           </div>
-          <div>Matière : <b class="text-white">${c.subject}</b></div>
-          <div class="text-slate-300">Horaire : ${days[c.day]} de ${c.startTime} à ${c.endTime}</div>
+          <div class="text-slate-800 dark:text-slate-200">Matière : <b class="text-slate-950 dark:text-white">${c.subject}</b></div>
+          <div class="text-slate-600 dark:text-slate-300">Horaire : ${days[c.day]} de ${c.startTime} à ${c.endTime}</div>
           <button onclick="window.appController.executeAction(${idx})" class="mt-2 w-full py-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 rounded-lg font-black text-xs touch-btn shadow-md">
             ✅ Confirmer et intégrer au planning
           </button>
@@ -658,12 +658,12 @@ class AppController {
     if (action.type === 'ADD_TASK') {
       const t = action.data;
       return `
-        <div class="mt-3 p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-xs">
-          <div class="font-extrabold text-cyan-400 mb-1 flex items-center gap-1.5">
+        <div class="mt-3 p-3 rounded-xl bg-cyan-50 dark:bg-cyan-500/10 border border-cyan-200 dark:border-cyan-500/30 text-xs">
+          <div class="font-extrabold text-cyan-700 dark:text-cyan-400 mb-1 flex items-center gap-1.5">
             <span>✅ Proposition d'ajout de tâche</span>
           </div>
-          <div>Tâche : <b class="text-white">${t.title}</b></div>
-          <div class="text-slate-300">Horaire : ${t.time} (${t.category})</div>
+          <div class="text-slate-800 dark:text-slate-200">Tâche : <b class="text-slate-950 dark:text-white">${t.title}</b></div>
+          <div class="text-slate-600 dark:text-slate-300">Horaire : ${t.time} (${t.category})</div>
           <button onclick="window.appController.executeAction(${idx})" class="mt-2 w-full py-2 bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 text-slate-950 rounded-lg font-black text-xs touch-btn shadow-md">
             ✅ Confirmer et ajouter la tâche
           </button>
@@ -702,60 +702,102 @@ class AppController {
 
   formatMarkdown(text) {
     if (!text) return '';
-    let html = text;
 
-    // 1. Blocs de code multilignes ```lang\ncode\n```
-    html = html.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (match, lang, code) => {
+    const codeBlocks = [];
+    const inlineCodes = [];
+
+    // 1. Protéger les blocs de code multilignes ```lang\ncode\n```
+    let safeText = text.replace(/```([a-zA-Z0-9_-]*)\r?\n?([\s\S]*?)```/g, (match, lang, code) => {
       const language = lang || 'code';
       const cleanCode = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      return `
-        <div class="my-3 rounded-2xl overflow-hidden border border-white/15 bg-slate-950/95 text-xs shadow-xl">
-          <div class="px-3.5 py-1.5 bg-slate-900 border-b border-white/10 flex items-center justify-between text-slate-400 font-mono text-[11px]">
-            <span class="font-bold uppercase tracking-wider text-emerald-400">${language}</span>
-            <button onclick="navigator.clipboard.writeText(this.closest('.overflow-hidden').querySelector('code').innerText); this.textContent='Copié !'; setTimeout(() => this.textContent='Copier', 2000)" class="text-xs text-slate-300 hover:text-emerald-400 font-bold touch-btn">
+      const blockHtml = `
+        <div class="my-3 rounded-2xl overflow-hidden border border-slate-700/60 bg-slate-950 text-xs shadow-xl">
+          <div class="px-3.5 py-1.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-slate-400 font-mono text-[11px]">
+            <span class="font-bold uppercase tracking-wider text-blue-400">${language}</span>
+            <button type="button" onclick="navigator.clipboard.writeText(this.closest('.overflow-hidden').querySelector('code').innerText); this.textContent='Copié !'; setTimeout(() => this.textContent='Copier', 2000)" class="text-xs text-slate-300 hover:text-blue-400 font-bold touch-btn">
               Copier
             </button>
           </div>
           <pre class="p-3.5 overflow-x-auto text-emerald-300 font-mono leading-relaxed"><code>${cleanCode}</code></pre>
         </div>
       `;
+      const idx = codeBlocks.length;
+      codeBlocks.push(blockHtml);
+      return `@@CODEBLOCK_${idx}@@`;
     });
 
-    // 2. Images Markdown ![alt](url)
-    html = html.replace(/!\[(.*?)\]\((.*?)\)/g, (match, alt, url) => {
-      return `
-        <div class="my-3.5 rounded-2xl overflow-hidden border border-emerald-500/35 shadow-2xl bg-black/60 group">
-          <div class="relative overflow-hidden">
-            <img src="${url}" alt="${alt}" class="w-full h-auto max-h-96 object-cover rounded-t-xl transition-transform duration-500 group-hover:scale-[1.02]" loading="lazy">
-          </div>
-          <div class="p-3 bg-slate-900/90 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
-            <span class="font-semibold truncate max-w-[220px]">🎨 ${alt || 'Image générée par l\'IA'}</span>
-            <a href="${url}" target="_blank" rel="noopener" class="px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500 hover:text-slate-950 font-bold transition flex items-center gap-1">
-              <span>HD</span> ↗
-            </a>
-          </div>
-        </div>
-      `;
+    // 2. Protéger le code en ligne `code`
+    safeText = safeText.replace(/`([^`\n]+)`/g, (match, code) => {
+      const cleanInline = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const idx = inlineCodes.length;
+      inlineCodes.push(`<code class="bg-blue-50 dark:bg-slate-900 text-blue-700 dark:text-emerald-300 px-1.5 py-0.5 rounded font-mono text-xs border border-blue-200 dark:border-slate-700">${cleanInline}</code>`);
+      return `@@INLINECODE_${idx}@@`;
     });
 
-    // 3. Titres et typographie
-    html = html
-      .replace(/### (.*)/g, '<h4 class="font-heading font-black text-emerald-400 text-sm mt-3 mb-1.5 flex items-center gap-1.5">$1</h4>')
-      .replace(/## (.*)/g, '<h3 class="font-heading font-black text-white text-base mt-3.5 mb-2 pb-1 border-b border-white/10">$1</h3>')
-      .replace(/# (.*)/g, '<h2 class="font-heading font-black text-white text-lg mt-4 mb-2 pb-1 border-b border-white/10">$1</h2>')
-      .replace(/\*\*(.*?)\*\*/g, '<b class="text-white font-black">$1</b>')
-      .replace(/\*(.*?)\*/g, '<i class="text-slate-300">$1</i>')
-      .replace(/`([^`]+)`/g, '<code class="bg-black/30 text-emerald-300 px-1.5 py-0.5 rounded font-mono text-xs border border-white/10">$1</code>');
+    // 3. Échapper le HTML brut dans la prose pour éviter tout bug d'affichage
+    safeText = safeText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    // 4. Titres et typographie (compatible Mode Clair & Mode Sombre)
+    let html = safeText
+      .replace(/^#### (.*$)/gm, '<h5 class="font-heading font-extrabold text-blue-700 dark:text-blue-300 text-xs uppercase tracking-wider mt-3 mb-1">$1</h5>')
+      .replace(/^### (.*$)/gm, '<h4 class="font-heading font-black text-blue-700 dark:text-blue-400 text-sm mt-3 mb-1.5">$1</h4>')
+      .replace(/^## (.*$)/gm, '<h3 class="font-heading font-black text-slate-900 dark:text-white text-base mt-3.5 mb-2 pb-1 border-b border-slate-200 dark:border-slate-700">$1</h3>')
+      .replace(/^# (.*$)/gm, '<h2 class="font-heading font-black text-slate-900 dark:text-white text-lg mt-4 mb-2 pb-1 border-b border-slate-200 dark:border-slate-700">$1</h2>')
+      .replace(/^&gt; (.*$)/gm, '<blockquote class="border-l-4 border-blue-500 pl-3 py-1 my-2 text-slate-600 dark:text-slate-300 italic bg-blue-50/50 dark:bg-blue-950/30 rounded-r-lg">$1</blockquote>')
+      .replace(/\*\*(.*?)\*\*/g, '<strong class="font-black">$1</strong>')
+      .replace(/(^|[^\*])\*([^\*\n]+)\*/g, '$1<em class="italic">$2</em>');
+
+    // 5. Restaurer les codes protégés
+    codeBlocks.forEach((block, i) => {
+      html = html.replace(`@@CODEBLOCK_${i}@@`, block);
+    });
+    inlineCodes.forEach((code, i) => {
+      html = html.replace(`@@INLINECODE_${i}@@`, code);
+    });
 
     return html;
   }
 
-  sendQuickPrompt(promptText) {
+  sendQuickPrompt(promptText, autoSend = true) {
     const input = document.getElementById('ai-chat-input');
-    if (input) {
-      input.value = promptText;
+    if (!input) return;
+    input.value = promptText;
+    if (autoSend) {
       this.sendAIMessage();
+    } else {
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
     }
+  }
+
+  showAITypingIndicator() {
+    const container = document.getElementById('ai-messages-container');
+    if (!container) return;
+    this.hideAITypingIndicator();
+    const typingEl = document.createElement('div');
+    typingEl.id = 'ai-typing-indicator';
+    typingEl.className = 'flex gap-2.5 justify-start animate-fade-in';
+    typingEl.innerHTML = `
+      <div class="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-900/50 text-blue-600 dark:text-blue-300 border border-blue-200 dark:border-blue-700 flex items-center justify-center text-sm font-black flex-shrink-0 mt-1 shadow-sm">
+        <i data-lucide="bot" class="w-4 h-4"></i>
+      </div>
+      <div class="rounded-2xl rounded-bl-sm px-4 py-3 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 shadow-sm flex items-center gap-2 text-xs text-slate-500 dark:text-slate-300 font-semibold">
+        <span>Mon Binôme réfléchit</span>
+        <span class="flex gap-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-blue-600 animate-bounce" style="animation-delay: 0ms"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-blue-600 animate-bounce" style="animation-delay: 150ms"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-blue-600 animate-bounce" style="animation-delay: 300ms"></span>
+        </span>
+      </div>
+    `;
+    container.appendChild(typingEl);
+    container.scrollTop = container.scrollHeight;
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  hideAITypingIndicator() {
+    const existing = document.getElementById('ai-typing-indicator');
+    if (existing) existing.remove();
   }
 
   async sendAIMessage() {
@@ -775,8 +817,9 @@ class AppController {
     history.push(userMessage);
     window.appStorage.saveAIChatHistory(history);
     this.renderAI();
+    this.showAITypingIndicator();
 
-    // Afficher indicateur de chargement
+    // Afficher indicateur de chargement sur le bouton
     const sendBtn = document.getElementById('ai-send-btn');
     if (sendBtn) sendBtn.disabled = true;
 
@@ -795,6 +838,7 @@ class AppController {
       });
       window.appStorage.saveAIChatHistory(history);
     } finally {
+      this.hideAITypingIndicator();
       this.currentAttachment = null;
       this.updateAttachmentPreview();
       if (sendBtn) sendBtn.disabled = false;
@@ -806,6 +850,16 @@ class AppController {
     const file = event.target.files[0];
     if (!file) return;
 
+    const previewContainer = document.getElementById('ai-attachment-preview');
+    if (previewContainer) {
+      previewContainer.classList.remove('hidden');
+      previewContainer.innerHTML = `
+        <div class="flex items-center gap-2 text-xs bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300 px-3 py-1.5 rounded-xl border border-blue-200 dark:border-blue-800">
+          <span>⏳ Lecture de ${file.name} en cours...</span>
+        </div>
+      `;
+    }
+
     window.aiAssistant.extractTextFromFile(file).then((content) => {
       this.currentAttachment = {
         name: file.name,
@@ -813,6 +867,15 @@ class AppController {
         content
       };
       this.updateAttachmentPreview();
+      event.target.value = '';
+    }).catch(() => {
+      this.currentAttachment = {
+        name: file.name,
+        type: file.type,
+        content: `[Document joint : ${file.name}]`
+      };
+      this.updateAttachmentPreview();
+      event.target.value = '';
     });
   }
 
