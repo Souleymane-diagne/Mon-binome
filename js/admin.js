@@ -52,60 +52,60 @@ class AdminManager {
     const kpiEl = document.getElementById('admin-kpi-container');
     if (kpiEl) {
       kpiEl.innerHTML = `
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <!-- Total Utilisateurs -->
           <div class="glass-card p-4">
-            <div class="flex items-center justify-between text-xs font-bold text-slate-400 uppercase tracking-wider">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               <span>Étudiants Inscrits</span>
-              <span class="text-emerald-400 text-sm">👥</span>
+              <span class="text-[#18B981] text-sm">👥</span>
             </div>
-            <div class="text-3xl font-black text-white mt-1.5">${data.totalUsers}</div>
-            <div class="text-[11px] text-emerald-400 font-semibold mt-1">
+            <div class="text-3xl font-black text-[#111536] dark:text-white mt-1.5">${data.totalUsers}</div>
+            <div class="text-[11px] text-[#18B981] font-semibold mt-1">
               ⚡ ${data.activeToday} actif(s) aujourd'hui
             </div>
           </div>
 
           <!-- Total Tâches faites -->
           <div class="glass-card p-4">
-            <div class="flex items-center justify-between text-xs font-bold text-slate-400 uppercase tracking-wider">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               <span>Tâches Validées</span>
-              <span class="text-amber-400 text-sm">🎉</span>
+              <span class="text-amber-500 text-sm">🎉</span>
             </div>
-            <div class="text-3xl font-black text-white mt-1.5">${data.totalTasksDone}</div>
-            <div class="text-[11px] text-amber-400 font-semibold mt-1">
+            <div class="text-3xl font-black text-[#111536] dark:text-white mt-1.5">${data.totalTasksDone}</div>
+            <div class="text-[11px] text-amber-500 font-semibold mt-1">
               🔥 Moyenne série : ${data.avgStreak} j
             </div>
           </div>
 
           <!-- Total Cours enregistrés -->
           <div class="glass-card p-4">
-            <div class="flex items-center justify-between text-xs font-bold text-slate-400 uppercase tracking-wider">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               <span>Cours Planifiés</span>
-              <span class="text-cyan-400 text-sm">📚</span>
+              <span class="text-[#6929E8] dark:text-[#A78BFA] text-sm">📚</span>
             </div>
-            <div class="text-3xl font-black text-white mt-1.5">${data.totalCourses}</div>
-            <div class="text-[11px] text-slate-400 mt-1">Modules suivis</div>
+            <div class="text-3xl font-black text-[#111536] dark:text-white mt-1.5">${data.totalCourses}</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Modules suivis</div>
           </div>
 
           <!-- État du Serveur -->
           <div class="glass-card p-4">
-            <div class="flex items-center justify-between text-xs font-bold text-slate-400 uppercase tracking-wider">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               <span>Infrastructure</span>
-              <span class="text-emerald-400 text-xs font-bold">🟢 En ligne</span>
+              <span class="text-[#18B981] text-xs font-bold">🟢 En ligne</span>
             </div>
-            <div class="text-xl font-black text-white mt-1.5">${data.memoryUsageMB} Mo RAM</div>
-            <div class="text-[11px] text-slate-400 mt-1">Node ${data.nodeVersion} • Uptime ${Math.floor(data.uptimeSeconds / 60)} min</div>
+            <div class="text-xl font-black text-[#111536] dark:text-white mt-1.5">${data.memoryUsageMB} Mo RAM</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Node ${data.nodeVersion} • Uptime ${Math.floor(data.uptimeSeconds / 60)} min</div>
           </div>
         </div>
 
         <!-- Répartition par ville -->
         <div class="mt-3 glass-card p-4">
-          <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5">🌍 Répartition géographique des étudiants</div>
+          <div class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2.5">🌍 Répartition géographique des étudiants</div>
           <div class="flex flex-wrap gap-2">
             ${Object.entries(data.cityDistribution || {}).map(([city, count]) => `
-              <span class="px-3 py-1.5 rounded-xl bg-slate-800/80 text-xs font-semibold text-slate-200 border border-slate-700/60 shadow-sm flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                <span>${city}</span> : <b class="text-white">${count}</b>
+              <span class="px-3 py-1.5 rounded-xl bg-[#F6F7FB] dark:bg-slate-800/80 text-xs font-semibold text-[#111536] dark:text-slate-200 border border-slate-200 dark:border-slate-700/60 shadow-sm flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#18B981]"></span>
+                <span>${city}</span> : <b class="text-[#6929E8] dark:text-white">${count}</b>
               </span>
             `).join('')}
           </div>

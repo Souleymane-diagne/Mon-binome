@@ -201,7 +201,7 @@ ${tasksDesc}
 
     // Identité
     if (/^(qui es[- ]tu|c'est quoi ton nom|qui t'a cr[éeè]|tu sers [aà] quoi|pr[éeè]sente[- ]toi)$/i.test(lower)) {
-      return `Je suis **Mon Binôme**, ton assistant intelligent et ton compagnon personnel conçu par **Souleymane Diagne** 🎓.
+      return `Je suis **Binôme IA**, ton assistant intelligent sur la plateforme **ETUD'IA** (« Étudie mieux. Organise-toi. Réussis plus loin. ») conçu par **Souleymane Diagne** 🎓.
 
 Je suis conçu pour t'épauler au quotidien :
 - 📑 **Résumer et expliquer tes cours** (envoie un PDF ou colle ton texte).
@@ -623,7 +623,7 @@ Dites-moi simplement : **« Ajoute une tâche réviser ${title.replace(/\.[^/.]+
     const cleanKey = typeof apiKey === 'string' ? apiKey.trim() : '';
     if (!cleanKey) return null;
 
-    const systemPrompt = `Tu es « Mon Binôme », l'assistant d'élite interactif et le compagnon académique personnel des étudiants conçu par Souleymane Diagne.
+    const systemPrompt = `Tu es « Binôme IA », l'assistant éducatif officiel de la plateforme ETUD'IA (« Étudie mieux. Organise-toi. Réussis plus loin. »), conçu par Souleymane Diagne.
 Tu es aussi fluide, naturel, bienveillant, chaleureux et intelligent que ChatGPT ou Gemini.
 Tu réponds naturellement à toutes les questions en français avec clarté, pertinence et pédagogie.
 Contexte réel :
@@ -822,7 +822,7 @@ L'assiduité dans la prière apporte sérénité, concentration et bénédiction
 
 > *« Certes, la prière préserve de la turpitude et du blâmable. »* (Coran 29:45)
 
-*Vos horaires sont calculés automatiquement selon votre ville dans Mon Binom !* 🤍`;
+*Vos horaires sont calculés automatiquement selon votre ville dans ETUD'IA !* 🤍`;
     }
 
     if (lower.includes('organis') || lower.includes('planning') || lower.includes('journée')) {

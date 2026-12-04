@@ -6,7 +6,13 @@ class TaskManager {
   constructor() {}
 
   getAll() {
-    return window.appStorage.getTasks();
+    return window.appStorage.getTasks().map((t) => ({
+      ...t,
+      status: t.status || (t.done ? 'done' : 'todo'),
+      priority: t.priority || 'medium',
+      subject: t.subject || '',
+      description: t.description || ''
+    }));
   }
 
   getTodayTasks() {
@@ -22,6 +28,12 @@ class TaskManager {
       .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
   }
 
+  getInProgressTasks() {
+    return this.getAll()
+      .filter((t) => !t.done && t.status === 'in_progress')
+      .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+  }
+
   getCompletedTasks() {
     return this.getAll()
       .filter((t) => t.done)
@@ -30,14 +42,19 @@ class TaskManager {
 
   addTask(data) {
     const tasks = this.getAll();
+    const status = data.status || 'todo';
     const newTask = {
       id: 't_' + Date.now(),
       title: data.title.trim(),
+      description: (data.description || '').trim(),
+      subject: (data.subject || '').trim(),
+      priority: data.priority || 'medium',
+      status,
       category: data.category || 'devoir',
       date: data.date || new Date().toISOString().split('T')[0],
       time: data.time || '18:00',
-      done: false,
-      doneAt: null,
+      done: status === 'done',
+      doneAt: status === 'done' ? new Date().toISOString() : null,
       repeatReminder: true,
       lastReminderTime: null
     };
@@ -50,6 +67,43 @@ class TaskManager {
     window.appStorage.saveStats(stats);
 
     return newTask;
+  }
+
+  updateTask(id, updatedFields) {
+    const tasks = this.getAll();
+    const idx = tasks.findIndex((t) => t.id === id);
+    if (idx === -1) return null;
+
+    const prevDone = !!tasks[idx].done;
+    const nextStatus = updatedFields.status || tasks[idx].status || (prevDone ? 'done' : 'todo');
+    const nextDone = nextStatus === 'done';
+
+    tasks[idx] = {
+      ...tasks[idx],
+      ...updatedFields,
+      status: nextStatus,
+      done: nextDone,
+      doneAt: nextDone ? (tasks[idx].doneAt || new Date().toISOString()) : null
+    };
+
+    if (!prevDone && nextDone) {
+      const stats = window.appStorage.getStats();
+      stats.completedTasksCount = (stats.completedTasksCount || 0) + 1;
+      window.appStorage.saveStats(stats);
+      if (window.soundEngine) window.soundEngine.playSuccess();
+      this.fireConfetti();
+    } else if (prevDone && !nextDone) {
+      const stats = window.appStorage.getStats();
+      stats.completedTasksCount = Math.max(0, (stats.completedTasksCount || 1) - 1);
+      window.appStorage.saveStats(stats);
+    }
+
+    window.appStorage.saveTasks(tasks);
+    return tasks[idx];
+  }
+
+  setTaskStatus(id, status) {
+    return this.updateTask(id, { status });
   }
 
   deleteTask(id) {
@@ -65,20 +119,17 @@ class TaskManager {
     if (!task) return null;
 
     task.done = !task.done;
+    task.status = task.done ? 'done' : 'todo';
     const stats = window.appStorage.getStats();
 
     if (task.done) {
       task.doneAt = new Date().toISOString();
       stats.completedTasksCount = (stats.completedTasksCount || 0) + 1;
 
-      // 1. Déclencher le son de victoire
       if (window.soundEngine) {
         window.soundEngine.playSuccess();
       }
-
-      // 2. Déclencher l'animation Confetti 🎉
       this.fireConfetti();
-
     } else {
       task.doneAt = null;
       stats.completedTasksCount = Math.max(0, (stats.completedTasksCount || 1) - 1);

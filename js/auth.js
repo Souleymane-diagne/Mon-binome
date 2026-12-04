@@ -105,11 +105,14 @@ class AuthManager {
       if (res.ok) {
         const result = await res.json();
         if (result.data) {
-          const { courses, tasks, prayers, stats, settings } = result.data;
+          const { courses, tasks, prayers, stats, settings, revisions } = result.data;
           if (courses && courses.length > 0) window.appStorage.saveCourses(courses);
           if (tasks && tasks.length > 0) window.appStorage.saveTasks(tasks);
           if (prayers && prayers.Fajr) window.appStorage.savePrayers(prayers);
           if (stats && stats.streak) window.appStorage.saveStats(stats);
+          if (revisions && Array.isArray(revisions) && revisions.length > 0 && window.appStorage.saveRevisions) {
+            window.appStorage.saveRevisions(revisions);
+          }
           if (settings) window.appStorage.saveSettings({ ...window.appStorage.getSettings(), ...settings });
         }
       }
@@ -127,7 +130,8 @@ class AuthManager {
         tasks: window.appStorage.getTasks(),
         prayers: window.appStorage.getPrayers(),
         stats: window.appStorage.getStats(),
-        settings: window.appStorage.getSettings()
+        settings: window.appStorage.getSettings(),
+        revisions: window.appStorage.getRevisions ? window.appStorage.getRevisions() : []
       };
       await fetch('/api/user/sync', {
         method: 'POST',

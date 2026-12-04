@@ -1,71 +1,52 @@
-const CACHE_NAME = 'mon-binome-v2.2.0';
+const CACHE_NAME = 'etudia-v3.0.0';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/app.css?v=2.2.0',
-  './js/app.js?v=2.2.0',
-  './js/storage.js?v=2.2.0',
-  './js/audio.js?v=2.2.0',
-  './js/notifications.js?v=2.2.0',
-  './js/prayers.js?v=2.2.0',
-  './js/courses.js?v=2.2.0',
-  './js/tasks.js?v=2.2.0',
-  './js/auth.js?v=2.2.0',
-  './js/admin.js?v=2.2.0',
-  './js/ai.js?v=2.2.0',
-  './images/logo-official.png',
-  './images/logo-monbinom.png',
+  './css/app.css?v=3.0.0',
+  './js/app.js?v=3.0.0',
+  './js/storage.js?v=3.0.0',
+  './js/audio.js?v=3.0.0',
+  './js/notifications.js?v=3.0.0',
+  './js/prayers.js?v=3.0.0',
+  './js/courses.js?v=3.0.0',
+  './js/tasks.js?v=3.0.0',
+  './js/auth.js?v=3.0.0',
+  './js/admin.js?v=3.0.0',
+  './js/ai.js?v=3.0.0',
+  './images/logo-etudia.svg',
+  './images/logo-etudia-dark.svg',
   './images/robot-hero-full.png',
-  './images/robot-mascot.png',
-  './images/five-pillars.png',
-  './images/balance-books-lantern.png',
-  './images/dashboard-preview.png',
-  './images/cta-banner-bg.png',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
 
-// Install: Cache initial shell
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      // Use catch for each to prevent failure if CDN is temporarily unavailable
       return Promise.allSettled(
         ASSETS_TO_CACHE.map((url) =>
-          cache.add(url).catch((err) => {
-            console.warn(`[SW] Could not cache: ${url}`, err);
-          })
+          cache.add(url).catch((err) => console.warn(`[SW] Could not cache: ${url}`, err))
         )
       );
     }).then(() => self.skipWaiting())
   );
 });
 
-// Activate: clean old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+    caches.keys().then((keys) => Promise.all(
+      keys.map((key) => (key !== CACHE_NAME ? caches.delete(key) : null))
+    )).then(() => self.clients.claim())
   );
 });
 
-// Fetch: Network first with Cache fallback for freshness + offline resilience
 self.addEventListener('fetch', (event) => {
-  // Ignore non-GET requests, API endpoints, or chrome-extension URLs
   if (event.request.method !== 'GET' || !event.request.url.startsWith('http') || event.request.url.includes('/api/')) {
     return;
   }
 
-  // For Aladhan API: try network, cache response for offline
   if (event.request.url.includes('api.aladhan.com')) {
     event.respondWith(
       fetch(event.request)
@@ -79,7 +60,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network First : privilégier le serveur pour avoir le dernier design immédiatement
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {
@@ -93,26 +73,21 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// Push notification event (Web Push)
 self.addEventListener('push', (event) => {
   let data = {
-    title: 'Mon Assistant',
-    body: 'Rappel important pour vos études et prières.',
+    title: 'ETUD\'IA',
+    body: 'Rappel important pour vos études, révisions et prières.',
     icon: './icons/icon-192.png',
     badge: './icons/icon-192.png',
-    tag: 'assistant-notification',
+    tag: 'etudia-notification',
     data: {}
   };
 
   if (event.data) {
-    try {
-      data = { ...data, ...event.data.json() };
-    } catch (e) {
-      data.body = event.data.text();
-    }
+    try { data = { ...data, ...event.data.json() }; } catch (e) { data.body = event.data.text(); }
   }
 
-  const options = {
+  event.waitUntil(self.registration.showNotification(data.title, {
     body: data.body,
     icon: data.icon || './icons/icon-192.png',
     badge: data.badge || './icons/icon-192.png',
@@ -122,38 +97,25 @@ self.addEventListener('push', (event) => {
     requireInteraction: true,
     data: data.data || {},
     actions: [
-      { action: 'open', title: 'Ouvrir l\'application' },
+      { action: 'open', title: 'Ouvrir ETUD\'IA' },
       { action: 'dismiss', title: 'Ignorer' }
     ]
-  };
-
-  event.waitUntil(self.registration.showNotification(data.title, options));
+  }));
 });
 
-// Click on notification
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-
-  if (event.action === 'dismiss') {
-    return;
-  }
-
+  if (event.action === 'dismiss') return;
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      // Focus existing window or open new one
       for (const client of clientList) {
-        if (client.url && 'focus' in client) {
-          return client.focus();
-        }
+        if (client.url && 'focus' in client) return client.focus();
       }
-      if (clients.openWindow) {
-        return clients.openWindow('./');
-      }
+      if (clients.openWindow) return clients.openWindow('./');
     })
   );
 });
 
-// Message listener from foreground pages to schedule or trigger background notifications
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SHOW_NOTIFICATION') {
     const { title, body, tag, data } = event.data;
@@ -165,9 +127,7 @@ self.addEventListener('message', (event) => {
       renotify: true,
       vibrate: [200, 100, 200],
       data: data || {},
-      actions: [
-        { action: 'open', title: 'Voir les détails' }
-      ]
+      actions: [{ action: 'open', title: 'Voir les détails' }]
     });
   }
 });

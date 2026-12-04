@@ -72,18 +72,21 @@ class PrayerService {
   }
 
   // Récupération via l'API Aladhan (avec fallback hors-ligne automatique)
-  async fetchPrayerTimes(city = 'Dakar', country = 'Senegal') {
+  async fetchPrayerTimes(city = 'Dakar', country = 'Senegal', method = 3, forceRefresh = false) {
     const todayStr = new Date().toISOString().split('T')[0];
     const cached = window.appStorage.getPrayers();
 
-    // Si déjà récupéré aujourd'hui pour cette ville et en mode auto
-    if (cached.lastFetchedDate === todayStr && cached.cityName === city) {
+    // Si déjà récupéré aujourd'hui pour cette ville et méthode et sans forçage
+    if (!forceRefresh && cached.lastFetchedDate === todayStr && cached.cityName === city && String(cached.method || 3) === String(method)) {
       return cached;
     }
 
+    const cityInfo = this.cities.find((c) => c.name.toLowerCase() === city.toLowerCase());
+    const resolvedCountry = cityInfo ? cityInfo.country : country;
+
     try {
-      const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}&method=3`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+      const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=${encodeURIComponent(resolvedCountry)}&method=${encodeURIComponent(method || 3)}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(4500) });
       if (!res.ok) throw new Error('API non joignable');
       const data = await res.json();
       
@@ -96,7 +99,8 @@ class PrayerService {
           Maghrib: timings.Maghrib.substring(0, 5),
           Isha: timings.Isha.substring(0, 5),
           lastFetchedDate: todayStr,
-          cityName: city
+          cityName: city,
+          method: Number(method || 3)
         };
         window.appStorage.savePrayers(newPrayers);
         return newPrayers;
@@ -106,12 +110,13 @@ class PrayerService {
     }
 
     // Fallback calcul hors-ligne
-    const cityInfo = this.cities.find((c) => c.name.toLowerCase() === city.toLowerCase()) || this.cities[0];
-    const calculated = this.calculateOfflineTimes(new Date(), cityInfo.lat, cityInfo.lng);
+    const fallbackCity = cityInfo || this.cities[0];
+    const calculated = this.calculateOfflineTimes(new Date(), fallbackCity.lat, fallbackCity.lng);
     const offlinePrayers = {
       ...calculated,
       lastFetchedDate: todayStr,
-      cityName: city
+      cityName: city,
+      method: Number(method || 3)
     };
     window.appStorage.savePrayers(offlinePrayers);
     return offlinePrayers;

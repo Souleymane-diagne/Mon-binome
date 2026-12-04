@@ -3,34 +3,35 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Mon Binom - Étudie • Prie • Organise • Avec l'IA</title>
+  <title>ETUD'IA — Étudie mieux. Organise-toi. Réussis plus loin.</title>
+  <meta name="description" content="ETUD'IA est la plateforme étudiante intelligente tout-en-un : Binôme IA, planning interactif, gestion des devoirs, fiches de révision, horaires de prière et suivi de progression.">
+  <meta name="keywords" content="ETUD'IA, assistant étudiant, intelligence artificielle éducation, planning universitaire, révisions, devoirs, horaires de prière, PWA">
+  <meta property="og:title" content="ETUD'IA — Étudie mieux. Organise-toi. Réussis plus loin.">
+  <meta property="og:description" content="Centralisez vos cours, devoirs, révisions, spiritualité et votre Binôme IA sur une seule plateforme SaaS moderne.">
+  <meta property="og:type" content="website">
 
   <!-- PWA Meta Tags -->
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#1d4ed8">
+  <meta name="theme-color" content="#6929E8">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Mon Binom">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ETUD'IA">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="icon" type="image/png" href="images/logo-official.png">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
 
-  <!-- Réinitialisation automatique du thème clair officiel de la maquette -->
+  <!-- Initialisation thème & rafraîchissement SW -->
   <script>
     (function() {
       try {
-        if (!localStorage.getItem('ma_theme_v2_migrated')) {
-          var s = JSON.parse(localStorage.getItem('ma_settings_v1') || '{}');
-          s.theme = 'light';
-          localStorage.setItem('ma_settings_v1', JSON.stringify(s));
-          localStorage.setItem('ma_theme_v2_migrated', 'true');
-        }
         var current = JSON.parse(localStorage.getItem('ma_settings_v1') || '{}');
-        if (current.theme !== 'dark') {
+        if (current.theme === 'dark') {
+          document.documentElement.classList.add('dark');
+        } else {
           document.documentElement.classList.remove('dark');
         }
       } catch (e) {}
 
-      // Mise à jour immédiate du Service Worker pour forcer la version fraîche
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations().then(function(regs) {
           regs.forEach(function(r) { r.update(); });
@@ -47,17 +48,13 @@
       theme: {
         extend: {
           colors: {
-            brand: {
-              50: '#eff6ff',
-              100: '#dbeafe',
-              200: '#bfdbfe',
-              500: '#3b82f6',
-              600: '#2563eb',
-              700: '#1d4ed8',
-              800: '#1e40af',
-              900: '#1e3a8a',
-              gold: '#f59e0b',
-              amber: '#fbbf24'
+            etudia: {
+              navy: '#111536',
+              violet: '#6929E8',
+              violetLight: '#8955F5',
+              lavender: '#EDE7FF',
+              surface: '#F6F7FB',
+              success: '#18B981'
             }
           }
         }
@@ -65,11 +62,9 @@
     }
   </script>
 
-  <!-- Canvas Confetti & Lucide Icons -->
+  <!-- Canvas Confetti, Lucide Icons & PDF.js -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.js"></script>
-
-  <!-- PDF.js pour lecture de documents -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
     if (window.pdfjsLib) {
@@ -77,871 +72,1046 @@
     }
   </script>
 
-  <!-- Styles Design Système Royal Sapphire -->
-  <link rel="stylesheet" href="css/app.css?v=2.2.0">
+  <!-- Design Système Officiel ETUD'IA -->
+  <link rel="stylesheet" href="css/app.css?v=3.0.0">
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
+<body class="min-h-screen flex flex-col antialiased selection:bg-[#6929E8] selection:text-white bg-[#F6F7FB] dark:bg-[#0B0E24] text-[#111536] dark:text-slate-100">
 
-  <!-- ================= TOP HEADER FIDÈLE À LA MAQUETTE ================= -->
-  <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800 px-4 sm:px-8 py-3 transition-all">
-    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
-      
-      <!-- LOGO MON BINOM (OUVERTURE LIVRE + DIPLÔME) -->
-      <a href="#accueil" onclick="window.appController.showLandingView()" class="flex items-center gap-3 cursor-pointer select-none">
-        <img src="images/logo-official.png" alt="Mon Binom" class="h-9 sm:h-12 w-auto object-contain drop-shadow-sm">
-      </a>
+  <!-- ======================================================================= -->
+  <!-- VUE 1 : VITRINE PUBLIQUE ETUD'IA (LANDING PAGE SEO & SAAS)             -->
+  <!-- ======================================================================= -->
+  <div id="landing-showcase-view" class="min-h-screen flex flex-col">
 
-      <!-- NAVIGATION CENTRALE (DESKTOP) -->
-      <nav class="hidden md:flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-300">
-        <a href="#accueil" onclick="window.appController.showLandingView()" class="px-3.5 py-1.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 font-bold flex items-center gap-1.5 transition">
-          <i data-lucide="home" class="w-4 h-4"></i>
-          <span>Accueil</span>
+    <!-- Header Vitrine -->
+    <header class="sticky top-0 z-40 bg-white/95 dark:bg-[#111536]/95 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800 px-4 sm:px-8 py-3">
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+        <a href="#accueil" onclick="window.appController.showLandingView()" class="flex items-center gap-2.5 select-none">
+          <img src="images/logo-etudia.svg" alt="ETUD'IA" class="h-10 sm:h-11 w-auto dark:hidden">
+          <img src="images/logo-etudia-dark.svg" alt="ETUD'IA" class="h-10 sm:h-11 w-auto hidden dark:block">
         </a>
-        <a href="#fonctionnalites" class="px-3.5 py-1.5 rounded-full hover:text-blue-600 dark:hover:text-blue-400 transition flex items-center gap-1.5">
-          <i data-lucide="layout-grid" class="w-4 h-4"></i>
-          <span>Fonctionnalités</span>
-        </a>
-        <a href="#a-propos" class="px-3.5 py-1.5 rounded-full hover:text-blue-600 dark:hover:text-blue-400 transition flex items-center gap-1.5">
-          <i data-lucide="info" class="w-4 h-4"></i>
-          <span>À propos</span>
-        </a>
-        <a href="#faq" class="px-3.5 py-1.5 rounded-full hover:text-blue-600 dark:hover:text-blue-400 transition flex items-center gap-1.5">
-          <i data-lucide="help-circle" class="w-4 h-4"></i>
-          <span>FAQ</span>
-        </a>
-        <a href="#contact" class="px-3.5 py-1.5 rounded-full hover:text-blue-600 dark:hover:text-blue-400 transition flex items-center gap-1.5">
-          <i data-lucide="mail" class="w-4 h-4"></i>
-          <span>Contact</span>
-        </a>
-      </nav>
 
-      <!-- BOUTONS ACTIONS DROITE : INSTALLER PWA, SE CONNECTER & S'INSCRIRE -->
-      <div class="flex items-center gap-2 sm:gap-2.5">
-        
-        <!-- Bouton Installation PWA -->
-        <button id="header-pwa-install-btn" onclick="window.appController.triggerPWAInstall()" class="px-3 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 font-bold text-xs flex items-center gap-1.5 border border-blue-200/80 dark:border-blue-700/60 transition shadow-sm" title="Installer l'application Mon Binom sur votre appareil">
-          <i data-lucide="download-cloud" class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400"></i>
-          <span class="hidden sm:inline">Installer l'App</span>
-          <span class="sm:hidden">PWA</span>
-        </button>
+        <nav class="hidden md:flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-300">
+          <a href="#accueil" class="px-3.5 py-1.5 rounded-xl bg-[#EDE7FF] text-[#6929E8] dark:bg-[#6929E8]/25 dark:text-[#C4B5FD] font-bold">Accueil</a>
+          <a href="#fonctionnalites" class="px-3.5 py-1.5 rounded-xl hover:text-[#6929E8] transition">Fonctionnalités</a>
+          <a href="#a-propos" class="px-3.5 py-1.5 rounded-xl hover:text-[#6929E8] transition">Plateforme</a>
+          <a href="#faq" class="px-3.5 py-1.5 rounded-xl hover:text-[#6929E8] transition">FAQ</a>
+        </nav>
 
-        <!-- Boutons si non connecté -->
-        <div id="landing-auth-buttons" class="flex items-center gap-2">
-          <button onclick="window.appController.openAuthModal('login')" class="btn-royal-blue px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm">
-            <i data-lucide="user" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-            <span>Se connecter</span>
+        <div class="flex items-center gap-2 sm:gap-2.5">
+          <button id="header-pwa-install-btn" onclick="window.appController.triggerPWAInstall()" class="px-3 py-2 rounded-xl bg-[#EDE7FF] hover:bg-[#DDD6FE] text-[#6929E8] dark:bg-[#6929E8]/20 dark:text-[#C4B5FD] font-bold text-xs flex items-center gap-1.5 transition" title="Installer l'application ETUD'IA">
+            <i data-lucide="download-cloud" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Installer l'App</span>
+            <span class="sm:hidden">App</span>
           </button>
-          <button onclick="window.appController.openAuthModal('register')" class="btn-pill-white px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm hidden sm:inline-flex">
-            <i data-lucide="user-plus" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500"></i>
-            <span>S'inscrire</span>
-          </button>
-        </div>
 
-        <!-- Profil utilisateur si connecté -->
-        <div id="landing-user-profile" class="hidden flex items-center gap-2">
-          <button onclick="window.appController.openWorkspaceTab('home')" class="btn-royal-blue px-4 py-2 text-xs sm:text-sm shadow-md">
-            <span>Mon Espace Étudiant 🚀</span>
-          </button>
-        </div>
-
-        <!-- Mode Sombre Toggle -->
-        <button onclick="window.appController.toggleTheme()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition" title="Basculer le thème">
-          <i data-lucide="sun-moon" class="w-4 h-4"></i>
-        </button>
-
-      </div>
-
-    </div>
-  </header>
-
-  <!-- ================= VUE 1 : VITRINE & ACCUEIL PRINCIPALE (CONFORME À LA MAQUETTE) ================= -->
-  <div id="landing-showcase-view" class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 space-y-12 sm:space-y-16">
-
-    <!-- ---------------- SECTION HERO AVEC ROBOT MASCOTTE ---------------- -->
-    <section id="accueil" class="relative pt-4 sm:pt-8 pb-4">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        
-        <!-- COLONNE GAUCHE DU HERO -->
-        <div class="lg:col-span-7 space-y-5 text-left">
-          
-          <!-- Badge Pilule Élite -->
-          <div class="pill-badge-assistant shadow-sm">
-            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400"></i>
-            <span>Votre assistant d'excellence</span>
+          <div id="landing-auth-buttons" class="flex items-center gap-2">
+            <button onclick="window.appController.openAuthModal('login')" class="btn-etudia-primary px-4 py-2 text-xs sm:text-sm">
+              <i data-lucide="log-in" class="w-4 h-4"></i>
+              <span>Se connecter</span>
+            </button>
+            <button onclick="window.appController.openAuthModal('register')" class="btn-etudia-secondary px-4 py-2 text-xs sm:text-sm hidden sm:inline-flex">
+              <span>Créer un compte</span>
+            </button>
           </div>
 
-          <!-- Titre Majeur -->
-          <h1 class="font-heading text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 dark:text-white leading-[1.15] tracking-tight">
-            Ton quotidien,<br>
-            mieux organisé<br>
-            avec <span class="text-gradient-ia">l'IA</span>
+          <div id="landing-user-profile" class="hidden flex items-center gap-2">
+            <button onclick="window.appController.openWorkspaceTab('home')" class="btn-etudia-primary px-4 py-2 text-xs sm:text-sm">
+              <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+              <span>Mon Espace ETUD'IA</span>
+            </button>
+          </div>
+
+          <button onclick="window.appController.toggleTheme()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition" title="Basculer Clair/Sombre">
+            <i data-lucide="sun-moon" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-12 space-y-16">
+      <!-- HERO SECTION -->
+      <section id="accueil" class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-6 space-y-6">
+          <div class="pill-badge-assistant">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Plateforme EdTech Nouvelle Génération</span>
+          </div>
+
+          <h1 class="font-heading text-4xl sm:text-5xl lg:text-6xl font-black text-[#111536] dark:text-white leading-[1.12]">
+            Étudie mieux.<br>
+            Organise-toi.<br>
+            <span class="text-gradient-ia">Réussis plus loin.</span>
           </h1>
 
-          <!-- Description -->
-          <p class="text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed max-w-xl">
-            Mon Binom est ton assistant personnel pour étudier, organiser ton planning et respecter les horaires de prière, tout en bénéficiant de la puissance de l'intelligence artificielle.
+          <p class="text-slate-600 dark:text-slate-300 text-base sm:text-lg leading-relaxed max-w-xl">
+            ETUD'IA centralise ton emploi du temps, tes devoirs, tes fiches de révision, les horaires de prière et ton <strong>Binôme IA</strong> dans une interface SaaS rapide, claire et gratuite.
           </p>
 
-          <!-- Boutons CTA -->
-          <div class="flex flex-wrap items-center gap-3 pt-2">
-            <button onclick="window.appController.openWorkspaceTab('home')" class="btn-royal-blue px-6 py-3.5 text-sm sm:text-base shadow-xl">
-              <span>Commencer gratuitement</span>
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button onclick="window.appController.openWorkspaceTab('home')" class="btn-etudia-primary px-6 py-3.5 text-sm sm:text-base">
+              <span>Accéder à mon espace</span>
               <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
-            <button onclick="window.appController.openWorkspaceTab('schedule')" class="btn-pill-white px-5 py-3.5 text-sm sm:text-base">
-              <i data-lucide="play" class="w-4 h-4 text-blue-600 dark:text-blue-400"></i>
-              <span>Voir la démo</span>
+            <button onclick="window.appController.openWorkspaceTab('ai')" class="btn-etudia-secondary px-5 py-3.5 text-sm sm:text-base">
+              <i data-lucide="bot" class="w-4 h-4 text-[#6929E8]"></i>
+              <span>Parler à Binôme IA</span>
             </button>
           </div>
 
+          <div class="grid grid-cols-3 gap-4 pt-3 max-w-md text-xs">
+            <div class="p-3 rounded-2xl bg-white dark:bg-[#14193D] border border-slate-200/80 dark:border-slate-800">
+              <div class="font-heading font-black text-lg text-[#6929E8] dark:text-[#A78BFA]">100%</div>
+              <div class="text-slate-500 dark:text-slate-400">Gratuit & PWA</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-white dark:bg-[#14193D] border border-slate-200/80 dark:border-slate-800">
+              <div class="font-heading font-black text-lg text-[#18B981]">9 modules</div>
+              <div class="text-slate-500 dark:text-slate-400">Tout-en-un</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-white dark:bg-[#14193D] border border-slate-200/80 dark:border-slate-800">
+              <div class="font-heading font-black text-lg text-[#111536] dark:text-white">24/7</div>
+              <div class="text-slate-500 dark:text-slate-400">Binôme IA PDF</div>
+            </div>
+          </div>
         </div>
 
-        <!-- COLONNE DROITE DU HERO : MASCOTTE 3D ROBOT MON BINOM -->
-        <div class="lg:col-span-5 relative flex flex-col items-center justify-center">
-          <div class="relative w-full max-w-md mx-auto">
-            <img src="images/robot-hero-full.png" alt="Mon Binom Mascotte IA" class="w-full h-auto object-contain filter drop-shadow-xl transition duration-500 hover:scale-105">
+        <!-- Aperçu SaaS interactif dans le Hero -->
+        <div class="lg:col-span-6">
+          <div onclick="window.appController.openWorkspaceTab('home')" class="cursor-pointer group relative rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-[#111536] p-5 sm:p-6 shadow-2xl">
+            <div class="flex items-center justify-between pb-4 border-b border-white/10">
+              <img src="images/logo-etudia-dark.svg" alt="ETUD'IA Dashboard" class="h-8 w-auto">
+              <span class="px-3 py-1 rounded-full bg-[#18B981]/20 text-[#18B981] text-xs font-bold flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#18B981]"></span> En direct
+              </span>
+            </div>
+            <div class="grid grid-cols-12 gap-4 pt-5 items-center">
+              <div class="col-span-7 space-y-3 text-white">
+                <div class="text-xs uppercase tracking-wider text-[#A78BFA] font-bold">Tableau de bord intelligent</div>
+                <h3 class="font-heading text-xl sm:text-2xl font-black leading-snug">Tout ton semestre piloté au même endroit</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">Calendrier jour/semaine/mois, fiches de révision avec quiz, devoirs priorisés et horaires de prière synchronisés.</p>
+                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#6929E8] text-white text-xs font-bold group-hover:bg-[#8955F5] transition">
+                  <span>Ouvrir le Workspace</span>
+                  <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </div>
+              </div>
+              <div class="col-span-5 flex justify-center">
+                <img src="images/robot-hero-full.png" alt="Binôme IA" class="w-36 sm:w-44 h-auto object-contain drop-shadow-2xl group-hover:scale-105 transition duration-300">
+              </div>
+            </div>
           </div>
-          <div class="mt-2 text-center text-sm sm:text-base font-handwriting text-blue-900/80 dark:text-blue-300">
-            Un allié précieux pour réussir dans ta vie !
+        </div>
+      </section>
+
+      <!-- 6 PILIERS / FONCTIONNALITÉS -->
+      <section id="fonctionnalites" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#6929E8]">Écosystème Complet</span>
+            <h2 class="font-heading text-2xl sm:text-3xl font-black text-[#111536] dark:text-white mt-1">Conçu pour la réussite académique</h2>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Cliquez sur un module pour y accéder directement.</p>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div onclick="window.appController.openWorkspaceTab('ai')" class="feature-card group">
+            <div class="space-y-2.5">
+              <div class="w-11 h-11 rounded-2xl bg-[#EDE7FF] text-[#6929E8] flex items-center justify-center">
+                <i data-lucide="bot" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-heading font-bold text-sm text-[#111536] dark:text-white">Binôme IA</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Résume tes PDF, explique tes cours et débuggue ton code.</p>
+            </div>
+            <div class="pt-3 text-xs font-bold text-[#6929E8] flex items-center gap-1">Ouvrir <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></div>
+          </div>
+
+          <div onclick="window.appController.openWorkspaceTab('schedule')" class="feature-card group">
+            <div class="space-y-2.5">
+              <div class="w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+                <i data-lucide="calendar" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-heading font-bold text-sm text-[#111536] dark:text-white">Planning</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Vue jour, semaine et mois avec vidéos et rappels de cours.</p>
+            </div>
+            <div class="pt-3 text-xs font-bold text-indigo-600 flex items-center gap-1">Ouvrir <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></div>
+          </div>
+
+          <div onclick="window.appController.openWorkspaceTab('tasks')" class="feature-card group">
+            <div class="space-y-2.5">
+              <div class="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-900/40 text-[#18B981] flex items-center justify-center">
+                <i data-lucide="check-square" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-heading font-bold text-sm text-[#111536] dark:text-white">Devoirs</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">À faire, en cours, terminés avec priorités et échéances.</p>
+            </div>
+            <div class="pt-3 text-xs font-bold text-[#18B981] flex items-center gap-1">Ouvrir <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></div>
+          </div>
+
+          <div onclick="window.appController.openWorkspaceTab('revisions')" class="feature-card group">
+            <div class="space-y-2.5">
+              <div class="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-900/40 text-amber-600 flex items-center justify-center">
+                <i data-lucide="book-open" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-heading font-bold text-sm text-[#111536] dark:text-white">Révisions</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Fiches par matière, maîtrise des chapitres et quiz.</p>
+            </div>
+            <div class="pt-3 text-xs font-bold text-amber-600 flex items-center gap-1">Ouvrir <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></div>
+          </div>
+
+          <div onclick="window.appController.openWorkspaceTab('spirituality')" class="feature-card group">
+            <div class="space-y-2.5">
+              <div class="w-11 h-11 rounded-2xl bg-sky-50 dark:bg-sky-900/40 text-sky-600 flex items-center justify-center">
+                <i data-lucide="compass" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-heading font-bold text-sm text-[#111536] dark:text-white">Spiritualité</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">5 prières précises, compte à rebours et alertes Adhan.</p>
+            </div>
+            <div class="pt-3 text-xs font-bold text-sky-600 flex items-center gap-1">Ouvrir <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></div>
+          </div>
+
+          <div onclick="window.appController.openWorkspaceTab('notifications')" class="feature-card group">
+            <div class="space-y-2.5">
+              <div class="w-11 h-11 rounded-2xl bg-rose-50 dark:bg-rose-900/40 text-rose-600 flex items-center justify-center">
+                <i data-lucide="bell" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-heading font-bold text-sm text-[#111536] dark:text-white">Notifications</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Centre d'alertes pour cours, devoirs et annonces.</p>
+            </div>
+            <div class="pt-3 text-xs font-bold text-rose-600 flex items-center gap-1">Ouvrir <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION PLATEFORME & TÉMOIGNAGES -->
+      <section id="a-propos" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-6 space-y-5">
+          <div class="pill-badge-assistant">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span>Pourquoi choisir ETUD'IA ?</span>
+          </div>
+          <h2 class="font-heading text-2xl sm:text-4xl font-black text-[#111536] dark:text-white">
+            Une organisation claire, sans surcharge mentale
+          </h2>
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            Pensée pour les étudiants exigeants, ETUD'IA réunit vos études, vos révisions et votre sérénité spirituelle dans une application web installable (PWA) sur iPhone, Android et ordinateur.
+          </p>
+          <div class="space-y-3 text-sm font-semibold">
+            <div class="flex items-center gap-3">
+              <span class="w-6 h-6 rounded-full bg-[#18B981] text-white flex items-center justify-center"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
+              <span>Synchronisation Cloud & mode hors-ligne automatique</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="w-6 h-6 rounded-full bg-[#6929E8] text-white flex items-center justify-center"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
+              <span>Analyse directe de vos cours PDF avec Binôme IA</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="w-6 h-6 rounded-full bg-[#111536] dark:bg-[#8955F5] text-white flex items-center justify-center"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
+              <span>100 % gratuit pour tous les étudiants</span>
+            </div>
           </div>
         </div>
 
+        <div id="faq" class="lg:col-span-6 space-y-3">
+          <div class="glass-card p-5 space-y-2">
+            <div class="font-heading font-bold text-sm text-[#111536] dark:text-white">Mes anciens cours et tâches Mon Binom sont-ils conservés ?</div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Oui ! Toutes vos données locales, comptes inscrits et synchronisations Supabase sont conservés à 100 % lors du passage à ETUD'IA.</p>
+          </div>
+          <div class="glass-card p-5 space-y-2">
+            <div class="font-heading font-bold text-sm text-[#111536] dark:text-white">Comment installer ETUD'IA sur mon téléphone ?</div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Cliquez simplement sur « Installer l'App » en haut de l'écran ou ajoutez la page à votre écran d'accueil depuis Safari (iOS) ou Chrome (Android).</p>
+          </div>
+          <div class="glass-card p-5 space-y-2">
+            <div class="font-heading font-bold text-sm text-[#111536] dark:text-white">Est-ce que Binôme IA fonctionne avec mes documents PDF ?</div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Oui, joignez un fichier PDF ou texte dans Binôme IA pour obtenir un résumé structuré, des explications d'exercices et des quiz de révision.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="bg-white dark:bg-[#111536] border-t border-slate-200 dark:border-slate-800 py-6 px-4 sm:px-8 mt-auto">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+        <div class="flex items-center gap-3">
+          <img src="images/logo-etudia.svg" alt="ETUD'IA" class="h-8 w-auto dark:hidden">
+          <img src="images/logo-etudia-dark.svg" alt="ETUD'IA" class="h-8 w-auto hidden dark:block">
+        </div>
+        <div>© 2026 ETUD'IA • « Étudie mieux. Organise-toi. Réussis plus loin. »</div>
       </div>
-    </section>
-
-    <!-- ---------------- GRILLE DES 6 FONCTIONNALITÉS ---------------- -->
-    <section id="fonctionnalites" class="space-y-6 pt-4">
-      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4">
-        
-        <!-- 1. Assistant IA -->
-        <div onclick="window.appController.openWorkspaceTab('ai')" class="feature-card group">
-          <div class="space-y-2.5">
-            <div class="w-11 h-11 rounded-2xl bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shadow-sm border border-blue-100 dark:border-blue-800">
-              <i data-lucide="bot" class="w-5 h-5"></i>
-            </div>
-            <h3 class="font-heading font-black text-sm text-slate-900 dark:text-white leading-snug">Assistant IA</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">Pose tes questions et obtiens des réponses fiables.</p>
-          </div>
-          <div class="pt-3 flex justify-start">
-            <span class="w-7 h-7 rounded-full bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300 flex items-center justify-center text-xs group-hover:bg-blue-600 group-hover:text-white transition">
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </span>
-          </div>
-        </div>
-
-        <!-- 2. Études & Révisions -->
-        <div onclick="window.appController.openWorkspaceTab('schedule')" class="feature-card group">
-          <div class="space-y-2.5">
-            <div class="w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shadow-sm border border-indigo-100 dark:border-indigo-800">
-              <i data-lucide="book-open" class="w-5 h-5"></i>
-            </div>
-            <h3 class="font-heading font-black text-sm text-slate-900 dark:text-white leading-snug">Études & Révisions</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">Organise tes cours, révise efficacement.</p>
-          </div>
-          <div class="pt-3 flex justify-start">
-            <span class="w-7 h-7 rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-xs group-hover:bg-indigo-600 group-hover:text-white transition">
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </span>
-          </div>
-        </div>
-
-        <!-- 3. Planning Intelligent -->
-        <div onclick="window.appController.openWorkspaceTab('schedule')" class="feature-card group">
-          <div class="space-y-2.5">
-            <div class="w-11 h-11 rounded-2xl bg-sky-50 dark:bg-sky-900/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shadow-sm border border-sky-100 dark:border-sky-800">
-              <i data-lucide="calendar" class="w-5 h-5"></i>
-            </div>
-            <h3 class="font-heading font-black text-sm text-slate-900 dark:text-white leading-snug">Planning Intelligent</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">Gère ton emploi du temps en toute simplicité.</p>
-          </div>
-          <div class="pt-3 flex justify-start">
-            <span class="w-7 h-7 rounded-full bg-sky-50 dark:bg-sky-900/40 text-sky-600 dark:text-sky-300 flex items-center justify-center text-xs group-hover:bg-sky-600 group-hover:text-white transition">
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </span>
-          </div>
-        </div>
-
-        <!-- 4. Horaires de Prière -->
-        <div onclick="window.appController.openWorkspaceTab('home')" class="feature-card group">
-          <div class="space-y-2.5">
-            <div class="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-sm border border-emerald-100 dark:border-emerald-800">
-              <i data-lucide="compass" class="w-5 h-5"></i>
-            </div>
-            <h3 class="font-heading font-black text-sm text-slate-900 dark:text-white leading-snug">Horaires de Prière</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">Consulte les horaires partout, tout le temps.</p>
-          </div>
-          <div class="pt-3 flex justify-start">
-            <span class="w-7 h-7 rounded-full bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-xs group-hover:bg-emerald-600 group-hover:text-white transition">
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </span>
-          </div>
-        </div>
-
-        <!-- 5. Rappels Personnalisés -->
-        <div onclick="window.appController.openWorkspaceTab('tasks')" class="feature-card group">
-          <div class="space-y-2.5">
-            <div class="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shadow-sm border border-amber-100 dark:border-amber-800">
-              <i data-lucide="bell" class="w-5 h-5"></i>
-            </div>
-            <h3 class="font-heading font-black text-sm text-slate-900 dark:text-white leading-snug">Rappels Personnalisés</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">Ne rate plus tes échéances importantes.</p>
-          </div>
-          <div class="pt-3 flex justify-start">
-            <span class="w-7 h-7 rounded-full bg-amber-50 dark:bg-amber-900/40 text-amber-600 dark:text-amber-300 flex items-center justify-center text-xs group-hover:bg-amber-600 group-hover:text-white transition">
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </span>
-          </div>
-        </div>
-
-        <!-- 6. Suivi de Progression -->
-        <div onclick="window.appController.openWorkspaceTab('tasks')" class="feature-card group">
-          <div class="space-y-2.5">
-            <div class="w-11 h-11 rounded-2xl bg-teal-50 dark:bg-teal-900/40 text-teal-600 dark:text-teal-400 flex items-center justify-center shadow-sm border border-teal-100 dark:border-teal-800">
-              <i data-lucide="trending-up" class="w-5 h-5"></i>
-            </div>
-            <h3 class="font-heading font-black text-sm text-slate-900 dark:text-white leading-snug">Suivi de Progression</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">Visualise tes progrès et atteins tes objectifs.</p>
-          </div>
-          <div class="pt-3 flex justify-start">
-            <span class="w-7 h-7 rounded-full bg-teal-50 dark:bg-teal-900/40 text-teal-600 dark:text-teal-300 flex items-center justify-center text-xs group-hover:bg-teal-600 group-hover:text-white transition">
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </span>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Bannière 5 Piliers Mon Binom (Conforme à l'identité visuelle officielle) -->
-      <div class="pt-4 flex justify-center">
-        <img src="images/five-pillars.png" alt="5 Piliers Mon Binom : Planification des études, Horaires de prière, Assistant IA, Rappels intelligents, Une vie plus sereine" class="w-full max-w-4xl h-auto object-contain rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 sm:p-4">
-      </div>
-    </section>
-
-    <!-- ---------------- SECTION : POURQUOI CHOISIR MON BINOM ? & APERÇU DASHBOARD ---------------- -->
-    <section id="a-propos" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-6">
-      
-      <!-- GAUCHE : ARGUMENTAIRE & VISUEL HORLOGE/LIVRES/LANTERNE -->
-      <div class="lg:col-span-6 space-y-5 text-left">
-        <div class="pill-badge-assistant shadow-sm">
-          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400"></i>
-          <span>Pourquoi choisir Mon Binom ?</span>
-        </div>
-
-        <h2 class="font-heading text-2xl sm:text-4xl font-black text-slate-900 dark:text-white leading-tight">
-          Une solution complète<br>
-          pour une vie équilibrée
-        </h2>
-
-        <p class="text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
-          Que tu sois étudiant, musulman ou simplement organisé, Mon Binom t'accompagne au quotidien pour allier études, spiritualité et productivité.
-        </p>
-
-        <!-- Liste des atouts -->
-        <div class="space-y-3 pt-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
-          <div class="flex items-center gap-3">
-            <span class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-black shadow-sm">
-              <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
-            </span>
-            <span>Intelligence artificielle conversationnelle avancée</span>
-          </div>
-          <div class="flex items-center gap-3">
-            <span class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-black shadow-sm">
-              <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
-            </span>
-            <span>Interface épurée, fluide et intuitive</span>
-          </div>
-          <div class="flex items-center gap-3">
-            <span class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-black shadow-sm">
-              <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
-            </span>
-            <span>Accessible partout (PWA installable sur mobile & PC)</span>
-          </div>
-        </div>
-
-        <div class="pt-3 flex items-center gap-4">
-          <button onclick="window.appController.openWorkspaceTab('home')" class="btn-royal-blue px-6 py-3 text-sm shadow-md">
-            <span>En savoir plus</span>
-            <i data-lucide="arrow-right" class="w-4 h-4"></i>
-          </button>
-          <img src="images/balance-books-lantern.png" alt="Équilibre Livres & Spiritualité" class="h-28 w-auto object-contain hidden sm:block filter drop-shadow">
-        </div>
-      </div>
-
-      <!-- DROITE : APERÇU DU TABLEAU DE BORD -->
-      <div class="lg:col-span-6 space-y-3">
-        <div class="flex items-center gap-2 text-xs font-bold text-blue-600 uppercase tracking-wider">
-          <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
-          <span>Ton tableau de bord — Un aperçu clair de ton quotidien</span>
-        </div>
-        
-        <div onclick="window.appController.openWorkspaceTab('home')" class="relative rounded-3xl overflow-hidden border border-slate-200 shadow-xl cursor-pointer group hover:border-blue-400 transition">
-          <img src="images/dashboard-preview.png" alt="Aperçu Tableau de bord" class="w-full h-auto object-cover transition duration-300 group-hover:scale-[1.01]">
-          <div class="absolute inset-0 bg-blue-900/10 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
-            <span class="px-5 py-2.5 bg-blue-600 text-white font-black text-xs rounded-full shadow-lg">Ouvrir le Tableau de Bord en Direct ↗</span>
-          </div>
-        </div>
-      </div>
-
-    </section>
-
-    <!-- ---------------- SECTION : ILS NOUS FONT CONFIANCE & GRAND CTA ---------------- -->
-    <section class="space-y-6 pt-6">
-      
-      <div class="pill-badge-assistant shadow-sm">
-        <i data-lucide="award" class="w-3.5 h-3.5 text-amber-500 fill-amber-500"></i>
-        <span>Ils nous font confiance</span>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 items-stretch">
-        
-        <!-- Témoignage 1 -->
-        <div class="testimonial-card flex flex-col justify-between">
-          <div class="space-y-2">
-            <p class="text-xs text-slate-700 dark:text-slate-300 italic leading-relaxed">
-              « Mon Binom m'aide à mieux organiser mes études et à ne plus oublier mes prières. »
-            </p>
-          </div>
-          <div class="pt-3 flex items-center justify-between border-t border-slate-100 dark:border-slate-800 mt-2">
-            <div class="flex items-center gap-2">
-              <span class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black flex items-center justify-center">A</span>
-              <span class="text-xs font-bold text-slate-900 dark:text-white">Ahmed K.</span>
-            </div>
-            <div class="flex items-center gap-0.5 text-amber-400">
-              <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
-              <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
-              <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
-              <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
-              <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
-            </div>
-          </div>
-        </div>
-
-        <!-- Témoignage 2 -->
-        <div class="testimonial-card flex flex-col justify-between">
-          <div class="space-y-2">
-            <p class="text-xs text-slate-700 dark:text-slate-300 italic leading-relaxed">
-              « Une application incroyable, simple et très utile ! »
-            </p>
-          </div>
-          <div class="pt-3 flex items-center justify-between border-t border-slate-100 dark:border-slate-800 mt-2">
-            <div class="flex items-center gap-2">
-              <span class="w-7 h-7 rounded-full bg-pink-100 text-pink-800 text-xs font-black flex items-center justify-center">A</span>
-              <span class="text-xs font-bold text-slate-900 dark:text-white">Amina S.</span>
-            </div>
-            <div class="flex items-center gap-0.5 text-amber-400">
-              <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
-              <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
-              <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
-              <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
-              <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
-            </div>
-          </div>
-        </div>
-
-        <!-- Témoignage 3 -->
-        <div class="testimonial-card flex flex-col justify-between">
-          <div class="space-y-2">
-            <p class="text-xs text-slate-700 dark:text-slate-300 italic leading-relaxed">
-              « Parfait pour allier savoir et spiritualité. »
-            </p>
-          </div>
-          <div class="pt-3 flex items-center justify-between border-t border-slate-100 dark:border-slate-800 mt-2">
-            <div class="flex items-center gap-2">
-              <span class="w-7 h-7 rounded-full bg-blue-100 text-blue-800 text-xs font-black flex items-center justify-center">Y</span>
-              <span class="text-xs font-bold text-slate-900 dark:text-white">Yacine M.</span>
-            </div>
-            <div class="flex items-center gap-0.5 text-amber-400">
-              <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
-              <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
-              <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
-              <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
-              <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
-            </div>
-          </div>
-        </div>
-
-        <!-- BANNIÈRE ROYALE BLEUE CTA (COLONNE 4 ET 5) -->
-        <div class="md:col-span-3 lg:col-span-2 rounded-2xl p-5 text-white shadow-2xl relative overflow-hidden flex flex-col justify-between" style="background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 50%, #0369a1 100%);">
-          <img src="images/cta-banner-bg.png" alt="Silhouette" class="absolute right-0 bottom-0 top-0 h-full w-auto object-cover opacity-30 pointer-events-none">
-          <div class="relative z-10 space-y-1">
-            <h3 class="font-heading font-black text-lg text-white leading-tight">Prêt à transformer ton quotidien ?</h3>
-            <p class="text-xs text-blue-100">Rejoins Mon Binom dès maintenant !</p>
-          </div>
-          <div class="relative z-10 pt-4">
-            <button onclick="window.appController.openWorkspaceTab('home')" class="btn-golden-cta px-5 py-2.5 text-xs sm:text-sm w-full sm:w-auto shadow-xl">
-              <span>Commencer maintenant</span>
-              <i data-lucide="arrow-right" class="w-4 h-4"></i>
-            </button>
-          </div>
-        </div>
-
-      </div>
-
-    </section>
-
-    <!-- ---------------- BANNIÈRE OFFICIELLE BRANDING MON BINOM ---------------- -->
-    <section class="pt-4 pb-2 flex justify-center">
-      <img src="images/brand-banner-full.png" alt="Mon Binom - Étudie, Prie, Organise avec l'IA" class="w-full max-w-4xl h-auto object-contain rounded-3xl shadow-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 sm:p-4">
-    </section>
-
+    </footer>
   </div>
 
-  <!-- ================= VUE 2 : ESPACE INTERACTIF APPLICATIF ÉTUDIANT (WORKSPACE) ================= -->
-  <main id="app-workspace-view" class="hidden flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 space-y-6">
-    
-    <!-- BARRE D'ONGLETS DU WORKSPACE -->
-    <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-      <div class="flex items-center gap-2 overflow-x-auto">
-        <button data-tab="home" onclick="window.appController.switchTab('home')" class="tab-btn px-4 py-2 rounded-full text-xs font-bold bg-blue-600 text-white flex items-center gap-1.5 touch-btn">
-          <i data-lucide="home" class="w-4 h-4"></i>
-          <span>Accueil Étudiant</span>
-        </button>
-        <button data-tab="schedule" onclick="window.appController.switchTab('schedule')" class="tab-btn px-4 py-2 rounded-full text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 touch-btn">
-          <i data-lucide="calendar" class="w-4 h-4"></i>
-          <span>Planning & Cours</span>
-        </button>
-        <button data-tab="tasks" onclick="window.appController.switchTab('tasks')" class="tab-btn px-4 py-2 rounded-full text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 touch-btn">
-          <i data-lucide="check-square" class="w-4 h-4"></i>
-          <span>Tâches & Devoirs</span>
-        </button>
-        <button data-tab="ai" onclick="window.appController.switchTab('ai')" class="tab-btn px-4 py-2 rounded-full text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 touch-btn">
-          <i data-lucide="bot" class="w-4 h-4 text-blue-500"></i>
-          <span>Binôme IA</span>
-        </button>
-        <button id="workspace-nav-admin-btn" data-tab="admin" onclick="window.appController.switchTab('admin')" class="tab-btn hidden px-4 py-2 rounded-full text-xs font-black text-amber-500 bg-amber-500/10 border border-amber-500/30 flex items-center gap-1.5 touch-btn">
-          <i data-lucide="shield" class="w-4 h-4"></i>
-          <span>Admin 👑</span>
-        </button>
-        <button data-tab="settings" onclick="window.appController.switchTab('settings')" class="tab-btn px-4 py-2 rounded-full text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 touch-btn">
-          <i data-lucide="settings" class="w-4 h-4"></i>
-          <span>Réglages</span>
-        </button>
+  <!-- ======================================================================= -->
+  <!-- VUE 2 : WORKSPACE SAAS COMPLET ETUD'IA (SIDEBAR + TOPBAR + 10 PAGES)    -->
+  <!-- ======================================================================= -->
+  <div id="app-workspace-view" class="hidden min-h-screen flex bg-[#F6F7FB] dark:bg-[#0B0E24]">
+
+    <!-- OVERLAY MOBILE SIDEBAR -->
+    <div id="mobile-sidebar-backdrop" onclick="window.appController.toggleMobileSidebar(false)" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden"></div>
+
+    <!-- BARRE LATÉRALE BLEU NUIT (#111536) -->
+    <aside id="etudia-sidebar" class="etudia-sidebar fixed lg:sticky top-0 left-0 z-50 h-screen w-64 flex-shrink-0 flex flex-col justify-between p-4 border-r border-white/10 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 overflow-y-auto">
+      <div class="space-y-6">
+        <!-- Logo Sidebar -->
+        <div class="flex items-center justify-between px-1 pt-1">
+          <a href="#accueil" onclick="event.preventDefault(); window.appController.switchTab('home');" class="block">
+            <img src="images/logo-etudia-dark.svg" alt="ETUD'IA" class="h-10 w-auto">
+          </a>
+          <button onclick="window.appController.toggleMobileSidebar(false)" class="lg:hidden w-8 h-8 rounded-lg bg-white/10 text-white flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Navigation Principale (9 rubriques + Admin) -->
+        <nav class="space-y-1">
+          <button data-tab="home" onclick="window.appController.switchTab('home')" class="tab-btn sidebar-nav-btn active">
+            <i data-lucide="home" class="w-4 h-4"></i>
+            <span>Accueil</span>
+          </button>
+          <button data-tab="ai" onclick="window.appController.switchTab('ai')" class="tab-btn sidebar-nav-btn">
+            <i data-lucide="bot" class="w-4 h-4"></i>
+            <span>Binôme IA</span>
+          </button>
+          <button data-tab="schedule" onclick="window.appController.switchTab('schedule')" class="tab-btn sidebar-nav-btn">
+            <i data-lucide="calendar" class="w-4 h-4"></i>
+            <span>Planning</span>
+          </button>
+          <button data-tab="tasks" onclick="window.appController.switchTab('tasks')" class="tab-btn sidebar-nav-btn">
+            <i data-lucide="check-square" class="w-4 h-4"></i>
+            <span>Devoirs</span>
+          </button>
+          <button data-tab="revisions" onclick="window.appController.switchTab('revisions')" class="tab-btn sidebar-nav-btn">
+            <i data-lucide="book-open" class="w-4 h-4"></i>
+            <span>Révisions</span>
+          </button>
+          <button data-tab="spirituality" onclick="window.appController.switchTab('spirituality')" class="tab-btn sidebar-nav-btn">
+            <i data-lucide="compass" class="w-4 h-4"></i>
+            <span>Spiritualité</span>
+          </button>
+          <button data-tab="notifications" onclick="window.appController.switchTab('notifications')" class="tab-btn sidebar-nav-btn justify-between">
+            <span class="flex items-center gap-3">
+              <i data-lucide="bell" class="w-4 h-4"></i>
+              <span>Notifications</span>
+            </span>
+            <span id="notif-sidebar-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white">0</span>
+          </button>
+          <button data-tab="profile" onclick="window.appController.switchTab('profile')" class="tab-btn sidebar-nav-btn">
+            <i data-lucide="user" class="w-4 h-4"></i>
+            <span>Profil</span>
+          </button>
+          <button data-tab="settings" onclick="window.appController.switchTab('settings')" class="tab-btn sidebar-nav-btn">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+            <span>Paramètres</span>
+          </button>
+          <button id="workspace-nav-admin-btn" data-tab="admin" onclick="window.appController.switchTab('admin')" class="tab-btn sidebar-nav-btn hidden text-amber-300">
+            <i data-lucide="shield" class="w-4 h-4"></i>
+            <span>Admin Fondateur</span>
+          </button>
+        </nav>
       </div>
 
-      <button onclick="window.appController.showLandingView()" class="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1">
-        <span>← Retour à la présentation</span>
-      </button>
-    </div>
+      <!-- Pied de Sidebar : PWA & Vitrine -->
+      <div class="space-y-3 pt-6">
+        <div class="p-3.5 rounded-2xl bg-gradient-to-br from-[#6929E8]/35 to-[#1B204A] border border-[#8955F5]/30 space-y-2">
+          <div class="flex items-center gap-2 text-xs font-bold text-[#EDE7FF]">
+            <i data-lucide="smartphone" class="w-4 h-4 text-[#18B981]"></i>
+            <span>ETUD'IA Mobile (PWA)</span>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-snug">Installe l'app pour réviser hors-ligne et recevoir tes rappels.</p>
+          <button onclick="window.appController.triggerPWAInstall()" class="w-full py-2 rounded-xl bg-[#6929E8] hover:bg-[#8955F5] text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+            <span>Installer l'App</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
 
-    <!-- ========================================================================= -->
-    <!-- WORKSPACE TAB 1 : ACCUEIL ÉTUDIANT                                        -->
-    <!-- ========================================================================= -->
-    <section id="page-home" class="app-page space-y-6">
-      <div id="home-announcements-container" class="hidden"></div>
+        <button onclick="window.appController.showLandingView()" class="w-full py-2 px-3 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-white/5 flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          <span>Voir l'accueil public</span>
+        </button>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        
-        <!-- COLONNE GAUCHE (7/12) -->
-        <div class="lg:col-span-7 space-y-5">
-          <div class="glass-card p-6 border-l-4 border-l-blue-600 flex items-center justify-between">
-            <div>
-              <div class="text-xs font-extrabold uppercase tracking-wider text-blue-600">Tableau de Bord Personnel</div>
-              <h2 id="home-greeting" class="font-heading text-2xl font-black text-slate-900 dark:text-white mt-1">Bonjour, Souleymane 👋</h2>
-              <p id="home-date" class="text-xs text-slate-500 mt-1 capitalize">Vendredi</p>
-            </div>
-            <div id="home-streak-badge" class="px-3.5 py-1.5 rounded-full text-xs font-black bg-amber-50 text-amber-600 border border-amber-200">
-              5 j 🔥
+        <div class="text-center text-[10px] text-slate-500 leading-tight pt-1">
+          © 2026 ETUD'IA<br>Tous droits réservés
+        </div>
+      </div>
+    </aside>
+
+    <!-- COLONNE PRINCIPALE DROITE -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- TOP BAR SAAS (RECHERCHE, NOTIFS, THÈME, PROFIL) -->
+      <header class="sticky top-0 z-30 bg-white/95 dark:bg-[#111536]/95 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800 px-4 sm:px-6 py-3">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 flex-1 max-w-xl relative">
+            <button onclick="window.appController.toggleMobileSidebar(true)" class="lg:hidden w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[#111536] dark:text-white flex-shrink-0" title="Menu">
+              <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input type="text" id="workspace-global-search" oninput="window.appController.handleGlobalSearch(this.value)" onfocus="window.appController.handleGlobalSearch(this.value)" placeholder="Rechercher un cours, devoir, fiche ou rubrique..." class="w-full pl-10 pr-4 py-2 rounded-xl bg-[#F6F7FB] dark:bg-[#1B204A] border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:border-[#6929E8] text-[#111536] dark:text-white transition">
+              <div id="workspace-search-results" class="hidden absolute left-0 right-0 top-full mt-2 bg-white dark:bg-[#14193D] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-2 z-50 max-h-72 overflow-y-auto space-y-1"></div>
             </div>
           </div>
 
-          <!-- Prochain Cours -->
-          <div class="glass-card p-5 space-y-2">
-            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-              <i data-lucide="book-open" class="w-4 h-4 text-blue-600"></i>
-              <span>Prochain Cours au Programme</span>
+          <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Bouton Clair/Sombre -->
+            <button onclick="window.appController.toggleTheme()" class="w-9 h-9 rounded-xl bg-[#F6F7FB] dark:bg-[#1B204A] border border-slate-200/80 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-200 hover:border-[#6929E8] transition" title="Mode Clair / Sombre">
+              <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+              <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+            </button>
+
+            <!-- Bouton Notifications -->
+            <button onclick="window.appController.switchTab('notifications')" class="relative w-9 h-9 rounded-xl bg-[#F6F7FB] dark:bg-[#1B204A] border border-slate-200/80 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-200 hover:border-[#6929E8] transition" title="Notifications">
+              <i data-lucide="bell" class="w-4 h-4"></i>
+              <span id="notif-topbar-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center">0</span>
+            </button>
+
+            <!-- Avatar & Menu Profil -->
+            <div class="relative">
+              <button id="workspace-avatar-btn" onclick="window.appController.toggleProfileDropdown()" class="flex items-center gap-2 p-1 pr-2 rounded-full bg-[#F6F7FB] dark:bg-[#1B204A] border border-slate-200/80 dark:border-slate-700 hover:border-[#6929E8] transition">
+                <div id="topbar-avatar-circle" class="w-8 h-8 rounded-full bg-gradient-to-tr from-[#6929E8] to-[#8955F5] text-white font-black text-xs flex items-center justify-center relative overflow-hidden">
+                  <span id="topbar-avatar-initials">ET</span>
+                </div>
+                <span id="topbar-auth-dot" class="w-2.5 h-2.5 rounded-full bg-[#18B981] border-2 border-white dark:border-[#111536]"></span>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 hidden sm:block"></i>
+              </button>
+
+              <!-- Menu déroulant profil -->
+              <div id="workspace-profile-menu" class="hidden absolute right-0 top-full mt-2 w-56 bg-white dark:bg-[#14193D] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-2 z-50 space-y-1 text-xs">
+                <div class="px-3 py-2 border-b border-slate-100 dark:border-slate-800">
+                  <div id="dropdown-user-name" class="font-bold text-[#111536] dark:text-white truncate">Étudiant</div>
+                  <div id="dropdown-user-email" class="text-[11px] text-slate-500 truncate">Non connecté</div>
+                </div>
+                <button onclick="window.appController.switchTab('profile'); window.appController.toggleProfileDropdown(false);" class="w-full px-3 py-2 rounded-xl hover:bg-[#EDE7FF]/60 dark:hover:bg-white/5 flex items-center gap-2 font-semibold text-left">
+                  <i data-lucide="user" class="w-3.5 h-3.5 text-[#6929E8]"></i> Mon Profil
+                </button>
+                <button onclick="window.appController.switchTab('settings'); window.appController.toggleProfileDropdown(false);" class="w-full px-3 py-2 rounded-xl hover:bg-[#EDE7FF]/60 dark:hover:bg-white/5 flex items-center gap-2 font-semibold text-left">
+                  <i data-lucide="settings" class="w-3.5 h-3.5 text-slate-500"></i> Paramètres
+                </button>
+                <button id="dropdown-login-btn" onclick="window.appController.openAuthModal('login'); window.appController.toggleProfileDropdown(false);" class="w-full px-3 py-2 rounded-xl hover:bg-[#EDE7FF]/60 dark:hover:bg-white/5 flex items-center gap-2 font-bold text-[#6929E8] text-left">
+                  <i data-lucide="log-in" class="w-3.5 h-3.5"></i> Se connecter / S'inscrire
+                </button>
+                <button id="dropdown-logout-btn" onclick="window.appController.handleLogout()" class="hidden w-full px-3 py-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 font-bold text-rose-600 text-left">
+                  <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Déconnexion
+                </button>
+              </div>
             </div>
-            <div id="home-next-course-card"></div>
+          </div>
+        </div>
+      </header>
+
+      <!-- CONTENEUR DES PAGES WORKSPACE -->
+      <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-5 pb-24 lg:pb-8 space-y-6">
+
+        <!-- =================================================================== -->
+        <!-- PAGE 1 : ACCUEIL — DASHBOARD                                        -->
+        <!-- =================================================================== -->
+        <section id="page-home" class="app-page space-y-6">
+          <div id="home-announcements-container" class="hidden"></div>
+
+          <!-- Bannière d'accueil personnalisée -->
+          <div class="rounded-3xl p-6 sm:p-7 bg-gradient-to-r from-[#EDE7FF] via-white to-[#EDE7FF]/70 dark:from-[#1D1B54] dark:via-[#14193D] dark:to-[#111536] border border-[#DDD6FE] dark:border-[#2D336B] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+            <div class="space-y-1.5">
+              <div id="home-date" class="text-xs font-bold uppercase tracking-wider text-[#6929E8] dark:text-[#C4B5FD]">Aujourd'hui</div>
+              <h1 id="home-greeting" class="font-heading text-2xl sm:text-3xl font-black text-[#111536] dark:text-white">Bonjour Étudiant 👋</h1>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium">Étudie mieux. Réussis plus loin avec ETUD'IA !</p>
+            </div>
+            <div class="flex items-center gap-4">
+              <div class="hidden md:block text-right font-handwriting text-xl text-[#6929E8] dark:text-[#C4B5FD] leading-tight">
+                Rêve grand,<br>Étudie mieux, Réussis plus !
+              </div>
+              <img src="images/robot-hero-full.png" alt="ETUD'IA" class="h-16 sm:h-20 w-auto object-contain drop-shadow-md">
+            </div>
           </div>
 
-          <!-- Devoirs du jour -->
+          <!-- 4 Cartes Statistiques -->
+          <div id="home-stats-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4"></div>
+
+          <!-- Grille Principale A / B / C -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <!-- A. Mon Planning -->
+            <div class="lg:col-span-4 glass-card p-5 flex flex-col justify-between space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="font-heading font-bold text-base text-[#111536] dark:text-white flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-xl bg-[#EDE7FF] text-[#6929E8] flex items-center justify-center"><i data-lucide="calendar" class="w-4 h-4"></i></span>
+                  <span>Mon Planning</span>
+                </h3>
+                <button onclick="window.appController.switchTab('schedule')" class="px-3 py-1 rounded-full bg-[#F6F7FB] dark:bg-slate-800 text-xs font-bold text-[#6929E8] dark:text-[#C4B5FD] hover:bg-[#EDE7FF] transition">Voir tout →</button>
+              </div>
+              <div id="home-mini-calendar"></div>
+              <div id="home-next-course-card" class="space-y-2"></div>
+            </div>
+
+            <!-- B. Mes Devoirs -->
+            <div class="lg:col-span-5 glass-card p-5 flex flex-col justify-between space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="font-heading font-bold text-base text-[#111536] dark:text-white flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-xl bg-[#EDE7FF] text-[#6929E8] flex items-center justify-center"><i data-lucide="check-square" class="w-4 h-4"></i></span>
+                  <span>Mes Devoirs</span>
+                </h3>
+                <div class="flex items-center gap-2">
+                  <button onclick="window.appController.openAddTaskModal()" class="w-7 h-7 rounded-full bg-[#EDE7FF] text-[#6929E8] flex items-center justify-center hover:bg-[#6929E8] hover:text-white transition" title="Ajouter un devoir">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                  </button>
+                  <button onclick="window.appController.switchTab('tasks')" class="px-3 py-1 rounded-full bg-[#F6F7FB] dark:bg-slate-800 text-xs font-bold text-[#6929E8] dark:text-[#C4B5FD] hover:bg-[#EDE7FF] transition">Voir tout →</button>
+                </div>
+              </div>
+              <div id="home-tasks-list" class="space-y-2.5 flex-1"></div>
+            </div>
+
+            <!-- C. Binôme IA Card -->
+            <div class="lg:col-span-3 rounded-3xl p-5 bg-gradient-to-br from-[#6929E8] via-[#7C3AED] to-[#4C1D95] text-white shadow-xl flex flex-col justify-between relative overflow-hidden">
+              <div class="relative z-10 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2 font-heading font-bold text-base">
+                    <span class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center"><i data-lucide="bot" class="w-4 h-4"></i></span>
+                    <span>Binôme IA</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-[#18B981]/25 text-[#A7F3D0] text-[10px] font-bold flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#18B981]"></span> Dispo
+                  </span>
+                </div>
+                <p class="text-xs text-[#EDE7FF] leading-relaxed">
+                  Ton assistant intelligent pour résumer tes PDF, expliquer tes exercices et t'aider en code à tout moment.
+                </p>
+              </div>
+              <div class="relative z-10 flex items-end justify-between gap-2 pt-4">
+                <button onclick="window.appController.switchTab('ai')" class="px-4 py-2.5 rounded-xl bg-white text-[#111536] hover:bg-[#EDE7FF] font-bold text-xs shadow-md transition flex items-center gap-1.5 whitespace-nowrap">
+                  <span>Chatter</span>
+                  <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </button>
+                <img src="images/robot-hero-full.png" alt="Binôme IA" class="w-24 h-auto object-contain -mb-3 -mr-2 drop-shadow-lg">
+              </div>
+            </div>
+          </div>
+
+          <!-- Grille Secondaire D / E / F -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <!-- D. Horaires de Prière -->
+            <div class="lg:col-span-7 rounded-3xl p-5 bg-[#111536] text-white border border-[#232A5C] shadow-xl flex flex-col justify-between space-y-4">
+              <div id="home-next-prayer-card" class="space-y-4"></div>
+            </div>
+
+            <!-- E. Ma Progression -->
+            <div class="lg:col-span-5 glass-card p-5 flex flex-col justify-between space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="font-heading font-bold text-base text-[#111536] dark:text-white flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-xl bg-[#EDE7FF] text-[#6929E8] flex items-center justify-center"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+                  <span>Ma Progression</span>
+                </h3>
+                <button onclick="window.appController.switchTab('revisions')" class="text-xs font-bold text-[#6929E8] dark:text-[#C4B5FD] hover:underline">Révisions →</button>
+              </div>
+              <div id="home-progress-widget" class="space-y-3"></div>
+            </div>
+          </div>
+
+          <!-- F. Notifications récentes -->
           <div class="glass-card p-5 space-y-3">
             <div class="flex items-center justify-between">
-              <h3 class="font-heading font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
-                <span>✅</span> Devoirs & Priorités
+              <h3 class="font-heading font-bold text-base text-[#111536] dark:text-white flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-[#EDE7FF] text-[#6929E8] flex items-center justify-center"><i data-lucide="bell" class="w-4 h-4"></i></span>
+                <span>Notifications & Activités récentes</span>
               </h3>
-              <button onclick="window.appController.switchTab('tasks')" class="text-xs font-bold text-blue-600 hover:underline">Voir tout →</button>
+              <button onclick="window.appController.switchTab('notifications')" class="text-xs font-bold text-[#6929E8] dark:text-[#C4B5FD] hover:underline">Tout voir →</button>
             </div>
-            <div id="home-tasks-list" class="space-y-2.5"></div>
-            <button onclick="window.appController.openAddTaskModal()" class="w-full py-2.5 rounded-xl border border-dashed border-slate-300 text-xs font-bold text-slate-600 hover:text-blue-600 transition flex items-center justify-center gap-1.5">
-              <i data-lucide="plus" class="w-4 h-4"></i> Ajouter un devoir
+            <div id="home-recent-notifications" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- PAGE 2 : BINÔME IA (MULTI-CONVERSATIONS + PDF + CODE + VOCAL)       -->
+        <!-- =================================================================== -->
+        <section id="page-ai" class="app-page hidden space-y-3">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 h-[calc(100vh-145px)] min-h-[540px]">
+            <!-- Panneau Conversations (Gauche sur desktop, collapsible mobile) -->
+            <div id="ai-threads-panel" class="lg:col-span-3 glass-card p-3.5 flex flex-col justify-between overflow-hidden max-h-48 lg:max-h-none">
+              <div class="space-y-3 flex-1 overflow-y-auto">
+                <button onclick="window.appController.createNewAIThread()" class="btn-etudia-primary w-full py-2.5 text-xs">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>Nouvelle conversation</span>
+                </button>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">Historique</div>
+                <div id="ai-threads-list" class="space-y-1.5"></div>
+              </div>
+            </div>
+
+            <!-- Zone Chat Principale -->
+            <div class="lg:col-span-9 flex flex-col h-full space-y-3 min-h-0">
+              <!-- Barre suggestions rapides -->
+              <div class="flex items-center justify-between gap-2 overflow-x-auto pb-1 flex-shrink-0 text-xs">
+                <div class="flex items-center gap-1.5">
+                  <button onclick="window.appController.sendQuickPrompt('Aide-moi à réviser ce cours en créant une fiche et 3 questions de quiz : ', false)" class="px-3.5 py-1.5 rounded-full bg-[#EDE7FF] hover:bg-[#DDD6FE] text-[#6929E8] font-bold whitespace-nowrap">
+                    📚 Réviser un cours
+                  </button>
+                  <button onclick="window.appController.sendQuickPrompt('Explique et résous cet exercice étape par étape : ', false)" class="px-3.5 py-1.5 rounded-full bg-white dark:bg-[#14193D] border border-slate-200 dark:border-slate-700 hover:border-[#6929E8] font-semibold whitespace-nowrap">
+                    ✏️ Résoudre un exercice
+                  </button>
+                  <button onclick="window.appController.sendQuickPrompt('Résume ce document avec les notions clés et un plan clair : ', false)" class="px-3.5 py-1.5 rounded-full bg-white dark:bg-[#14193D] border border-slate-200 dark:border-slate-700 hover:border-[#6929E8] font-semibold whitespace-nowrap">
+                    📑 Résumer un document
+                  </button>
+                  <button onclick="window.appController.sendQuickPrompt('Aide-moi en programmation (explique ou corrige ce code) : ', false)" class="px-3.5 py-1.5 rounded-full bg-white dark:bg-[#14193D] border border-slate-200 dark:border-slate-700 hover:border-[#6929E8] font-semibold whitespace-nowrap">
+                    💻 M'aider en programmation
+                  </button>
+                </div>
+                <button onclick="window.appController.clearAIChat()" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-rose-600 font-bold text-xs whitespace-nowrap" title="Effacer la conversation actuelle">
+                  Effacer
+                </button>
+              </div>
+
+              <!-- Messages -->
+              <div id="ai-messages-container" class="flex-1 overflow-y-auto space-y-3 p-4 glass-card"></div>
+              <div id="ai-attachment-preview" class="hidden"></div>
+
+              <!-- Input chat -->
+              <div class="flex-shrink-0">
+                <form onsubmit="event.preventDefault(); window.appController.sendAIMessage();" class="flex items-center gap-2 bg-white dark:bg-[#14193D] p-2 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-lg">
+                  <label class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-400 hover:text-[#6929E8] cursor-pointer touch-btn" title="Joindre un PDF, texte ou fichier code">
+                    <i data-lucide="paperclip" class="w-5 h-5"></i>
+                    <input type="file" id="ai-file-input" class="hidden" accept=".pdf,.txt,.md,.js,.py,.html,.css,.json" onchange="window.appController.handleFileUpload(event)">
+                  </label>
+                  <button type="button" id="ai-mic-btn" onclick="window.aiAssistant.toggleVoiceRecording()" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-400 hover:text-[#6929E8] touch-btn" title="Dicter au micro">
+                    <i data-lucide="mic" class="w-5 h-5"></i>
+                  </button>
+                  <input type="text" id="ai-chat-input" placeholder="Pose ta question à Binôme IA, demande un résumé PDF ou de l'aide en code..." class="flex-1 bg-transparent border-0 text-sm focus:outline-none px-2 text-[#111536] dark:text-white">
+                  <button type="submit" id="ai-send-btn" class="btn-etudia-primary w-10 h-10 p-0 rounded-xl">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- PAGE 3 : PLANNING (JOUR / SEMAINE / MOIS INTERACTIF)                -->
+        <!-- =================================================================== -->
+        <section id="page-schedule" class="app-page hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-heading text-2xl font-black text-[#111536] dark:text-white">Planning & Emploi du Temps</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Vues quotidienne, hebdomadaire et mensuelle avec vidéos, schémas et rappels.</p>
+            </div>
+            <button onclick="window.appController.openAddCourseModal()" class="btn-etudia-primary px-4 py-2.5 text-xs">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Ajouter un cours</span>
             </button>
           </div>
-        </div>
 
-        <!-- COLONNE DROITE (5/12) -->
-        <div class="lg:col-span-5 space-y-5">
-          <!-- Horaires de prière -->
-          <div class="glass-card p-5 space-y-3 border border-blue-100">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-              <div class="flex items-center gap-2">
-                <span class="text-xl">🕌</span>
-                <span class="font-heading font-black text-sm text-slate-900 dark:text-white">Horaires de Prière</span>
-              </div>
-              <button onclick="window.appController.testCurrentSound()" class="px-3 py-1 rounded-full bg-blue-50 text-blue-600 border border-blue-200 text-xs font-bold">
-                Adhan 🔊
+          <div class="p-1 rounded-xl bg-white dark:bg-[#14193D] border border-slate-200 dark:border-slate-800 inline-flex gap-1">
+            <button id="sched-tab-today" onclick="window.appController.setScheduleSubTab('today')" class="px-4 py-2 rounded-lg text-xs font-bold transition">Jour</button>
+            <button id="sched-tab-week" onclick="window.appController.setScheduleSubTab('week')" class="px-4 py-2 rounded-lg text-xs font-bold transition">Semaine</button>
+            <button id="sched-tab-month" onclick="window.appController.setScheduleSubTab('month')" class="px-4 py-2 rounded-lg text-xs font-bold transition">Mois</button>
+          </div>
+
+          <div id="schedule-courses-container" class="space-y-4"></div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- PAGE 4 : DEVOIRS (À FAIRE / EN COURS / TERMINÉS + PRIORITÉS + TRI)  -->
+        <!-- =================================================================== -->
+        <section id="page-tasks" class="app-page hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-heading text-2xl font-black text-[#111536] dark:text-white">Mes Devoirs & Projets</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Suivi par matière, priorité, date limite et statut d'avancement.</p>
+            </div>
+            <button onclick="window.appController.openAddTaskModal()" class="btn-etudia-primary px-4 py-2.5 text-xs">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Nouveau devoir</span>
+            </button>
+          </div>
+
+          <!-- Progression globale devoirs -->
+          <div id="tasks-stats-card" class="glass-card p-5"></div>
+
+          <!-- Recherche, filtres statut & tri -->
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="p-1 rounded-xl bg-white dark:bg-[#14193D] border border-slate-200 dark:border-slate-800 flex flex-wrap gap-1">
+              <button id="filter-task-all" onclick="window.appController.setTaskFilter('all')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">Tous</button>
+              <button id="filter-task-pending" onclick="window.appController.setTaskFilter('pending')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">À faire</button>
+              <button id="filter-task-in_progress" onclick="window.appController.setTaskFilter('in_progress')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">En cours</button>
+              <button id="filter-task-done" onclick="window.appController.setTaskFilter('done')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">Terminés</button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input type="text" id="tasks-search-input" oninput="window.appController.taskSearchQuery = this.value; window.appController.renderTasks();" placeholder="Rechercher un devoir ou matière..." class="px-3.5 py-2 rounded-xl bg-white dark:bg-[#14193D] border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-[#6929E8]">
+              <select id="tasks-sort-select" onchange="window.appController.taskSortBy = this.value; window.appController.renderTasks();" class="px-3 py-2 rounded-xl bg-white dark:bg-[#14193D] border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+                <option value="date">Trier : Date limite</option>
+                <option value="priority">Trier : Priorité</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="tasks-list-container" class="space-y-3"></div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- PAGE 5 : RÉVISIONS (FICHES, CHAPITRES, QUIZ & AIDE IA)              -->
+        <!-- =================================================================== -->
+        <section id="page-revisions" class="app-page hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-heading text-2xl font-black text-[#111536] dark:text-white">Espace Révisions & Fiches</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Crée tes fiches par matière, suis tes chapitres et entraîne-toi avec des quiz.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="window.appController.switchTab('ai')" class="btn-etudia-secondary px-4 py-2.5 text-xs">
+                <i data-lucide="bot" class="w-4 h-4 text-[#6929E8]"></i>
+                <span>Expliquer avec l'IA</span>
+              </button>
+              <button onclick="window.appController.openAddRevisionModal()" class="btn-etudia-primary px-4 py-2.5 text-xs">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>Nouvelle fiche</span>
               </button>
             </div>
-            <div id="home-next-prayer-card"></div>
           </div>
 
-          <!-- Raccourci IA -->
-          <div class="glass-card p-5 space-y-3 bg-gradient-to-br from-blue-50/70 via-white to-white dark:from-slate-800/80 dark:to-slate-900">
-            <div class="flex items-center gap-2.5">
-              <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xl shadow-md">🤖</div>
-              <div>
-                <h4 class="font-heading font-black text-sm text-slate-900 dark:text-white">Mon Binôme IA</h4>
-                <p class="text-xs text-slate-500">Pose tes questions, résume tes PDF ou génère des images.</p>
-              </div>
+          <div id="revisions-summary-bar" class="glass-card p-5"></div>
+          <div id="revisions-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- PAGE 6 : SPIRITUALITÉ (5 PRIÈRES, VILLE, MÉTHODE & COMPTE À REBOURS)-->
+        <!-- =================================================================== -->
+        <section id="page-spirituality" class="app-page hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-heading text-2xl font-black text-[#111536] dark:text-white">Spiritualité & Horaires de Prière</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Horaires actualisés en temps réel via Aladhan avec secours astronomique hors-ligne.</p>
             </div>
-            <button onclick="window.appController.switchTab('ai')" class="btn-royal-blue w-full py-2.5 text-xs font-bold shadow-md">
-              Ouvrir l'Assistant IA ✨
+            <button onclick="window.appController.testCurrentSound()" class="btn-etudia-secondary px-4 py-2 text-xs">
+              <i data-lucide="volume-2" class="w-4 h-4 text-[#6929E8]"></i>
+              <span>Tester l'alerte Adhan</span>
             </button>
           </div>
-        </div>
 
-      </div>
-    </section>
+          <div id="spirituality-hero-card" class="rounded-3xl p-6 bg-[#111536] text-white border border-[#232A5C] shadow-xl"></div>
+          <div id="spirituality-prayers-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
 
-    <!-- ========================================================================= -->
-    <!-- WORKSPACE TAB 2 : PLANNING & COURS                                       -->
-    <!-- ========================================================================= -->
-    <section id="page-schedule" class="app-page hidden space-y-5">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 class="font-heading text-2xl font-black text-slate-900 dark:text-white">Emploi du Temps Universitaire</h2>
-          <p class="text-xs text-slate-500">Consulte et organise tes cours avec des rappels sonores.</p>
-        </div>
-        <button onclick="window.appController.openAddCourseModal()" class="btn-royal-blue px-4 py-2 text-xs font-bold">
-          <i data-lucide="plus-circle" class="w-4 h-4"></i>
-          <span>Ajouter un cours</span>
-        </button>
-      </div>
-
-      <div class="p-1 rounded-xl bg-slate-100 dark:bg-slate-800 flex max-w-sm">
-        <button id="sched-tab-today" onclick="window.appController.setScheduleSubTab('today')" class="flex-1 py-2 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-sm">
-          Aujourd'hui
-        </button>
-        <button id="sched-tab-week" onclick="window.appController.setScheduleSubTab('week')" class="flex-1 py-2 rounded-lg text-xs font-bold text-slate-500">
-          Semaine Complète
-        </button>
-      </div>
-
-      <div id="schedule-courses-container"></div>
-    </section>
-
-    <!-- ========================================================================= -->
-    <!-- WORKSPACE TAB 3 : TÂCHES & HABITUDES                                     -->
-    <!-- ========================================================================= -->
-    <section id="page-tasks" class="app-page hidden space-y-5">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 class="font-heading text-2xl font-black text-slate-900 dark:text-white">Devoirs & Objectifs Personnels</h2>
-          <p class="text-xs text-slate-500">Coche tes devoirs terminés et célèbre tes victoires 🎉.</p>
-        </div>
-        <button onclick="window.appController.openAddTaskModal()" class="btn-royal-blue px-4 py-2 text-xs font-bold">
-          <i data-lucide="plus-circle" class="w-4 h-4"></i>
-          <span>Nouveau devoir</span>
-        </button>
-      </div>
-
-      <div class="glass-card p-5">
-        <div id="tasks-stats-card"></div>
-      </div>
-
-      <div class="p-1 rounded-xl bg-slate-100 dark:bg-slate-800 flex max-w-sm">
-        <button id="filter-task-pending" onclick="window.appController.setTaskFilter('pending')" class="flex-1 py-2 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-sm">
-          À faire
-        </button>
-        <button id="filter-task-all" onclick="window.appController.setTaskFilter('all')" class="flex-1 py-2 rounded-lg text-xs font-bold text-slate-500">
-          Toutes
-        </button>
-        <button id="filter-task-done" onclick="window.appController.setTaskFilter('done')" class="flex-1 py-2 rounded-lg text-xs font-bold text-slate-500">
-          Historique ✅
-        </button>
-      </div>
-
-      <div id="tasks-list-container" class="space-y-3"></div>
-    </section>
-
-    <!-- ========================================================================= -->
-    <!-- WORKSPACE TAB 4 : ASSISTANT IA (CONVERSATIONNEL GEMINI & PÉDAGOGIQUE)       -->
-    <!-- ========================================================================= -->
-    <section id="page-ai" class="app-page hidden flex flex-col h-[calc(100vh-160px)] space-y-3">
-      <div class="flex items-center justify-between gap-2 overflow-x-auto pb-1 flex-shrink-0 text-xs">
-        <div class="flex items-center gap-1.5">
-          <button onclick="window.appController.sendQuickPrompt('Salut ! Comment tu vas aujourd\'hui ? Que peux-tu faire pour moi ?')" class="px-3.5 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold border border-blue-200">
-            💬 Discuter librement
-          </button>
-          <button onclick="window.appController.sendQuickPrompt('Résume mon cours avec les définitions et un quiz de 3 questions : ', false)" class="px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 text-slate-700 font-semibold border border-slate-200">
-            📑 Résumer un cours
-          </button>
-          <button onclick="window.appController.sendQuickPrompt('Crée un site web moderne et complet en HTML/Tailwind pour : ', false)" class="px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 text-slate-700 font-semibold border border-slate-200">
-            🌐 Créer un site web
-          </button>
-          <button onclick="window.appController.sendQuickPrompt('Corrige ce bug sur mon code : ', false)" class="px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 text-slate-700 font-semibold border border-slate-200">
-            🛠️ Déboguer un bug
-          </button>
-          <button onclick="window.appController.sendQuickPrompt('Organise ma journée avec mes cours, devoirs et prières.')" class="px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 text-slate-700 font-semibold border border-slate-200">
-            🗓️ Mon planning
-          </button>
-        </div>
-        <button onclick="window.appController.clearAIChat()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 font-bold text-xs" title="Effacer la discussion">
-          Effacer
-        </button>
-      </div>
-
-      <div id="ai-messages-container" class="flex-1 overflow-y-auto space-y-3 pr-1 pb-3 glass-card p-4"></div>
-      <div id="ai-attachment-preview" class="hidden"></div>
-
-      <div class="flex-shrink-0 pt-1">
-        <form onsubmit="event.preventDefault(); window.appController.sendAIMessage();" class="flex items-center gap-2 bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-300 dark:border-slate-700 shadow-xl">
-          <label class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-400 hover:text-blue-600 cursor-pointer touch-btn" title="Joindre un PDF ou fichier de cours">
-            <i data-lucide="paperclip" class="w-5 h-5"></i>
-            <input type="file" id="ai-file-input" class="hidden" accept=".pdf,.txt,.md,.js,.py,.html" onchange="window.appController.handleFileUpload(event)">
-          </label>
-          <button type="button" id="ai-mic-btn" onclick="window.aiAssistant.toggleVoiceRecording()" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-400 hover:text-blue-600 touch-btn" title="Parler au micro">
-            <i data-lucide="mic" class="w-5 h-5"></i>
-          </button>
-          <input type="text" id="ai-chat-input" placeholder="Pose ta question, demande un résumé de cours, de l'aide pour coder ou créer un site..." class="flex-1 bg-transparent border-0 text-sm focus:outline-none px-2 text-slate-900 dark:text-white">
-          <button type="submit" id="ai-send-btn" class="btn-royal-blue w-10 h-10 p-0 rounded-xl">
-            <i data-lucide="send" class="w-4 h-4 font-bold"></i>
-          </button>
-        </form>
-      </div>
-    </section>
-
-    <!-- ========================================================================= -->
-    <!-- WORKSPACE TAB 5 : ADMIN SOULEYMANE DIAGNE 👑                             -->
-    <!-- ========================================================================= -->
-    <section id="page-admin" class="app-page hidden space-y-6 pb-6">
-      <div class="glass-card p-5 border-l-4 border-l-amber-500 bg-amber-50/30 flex items-center justify-between">
-        <div class="flex items-center gap-3.5">
-          <div class="w-12 h-12 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center text-2xl font-black shadow-md">👑</div>
-          <div>
-            <div class="text-[10px] font-black uppercase tracking-widest text-amber-600">Fondateur & Administrateur</div>
-            <h2 class="font-heading text-xl font-black text-slate-900 dark:text-white">Souleymane Diagne</h2>
-            <div class="text-xs text-slate-500">souleymanediagne740@gmail.com</div>
-          </div>
-        </div>
-        <button onclick="window.adminManager.loadOverview(); window.adminManager.loadUsers();" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 shadow-sm flex items-center gap-1.5">
-          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-          <span>Actualiser</span>
-        </button>
-      </div>
-
-      <div id="admin-kpi-container" class="space-y-4"></div>
-
-      <div class="glass-card p-5 space-y-3">
-        <h3 class="font-heading font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
-          <span>📢</span> Diffuser une annonce générale aux étudiants
-        </h3>
-        <input type="text" id="admin-broadcast-title" placeholder="Titre de l'annonce..." class="w-full p-3 rounded-xl border border-slate-300 text-xs font-bold">
-        <textarea id="admin-broadcast-msg" rows="3" placeholder="Message officiel..." class="w-full p-3 rounded-xl border border-slate-300 text-xs"></textarea>
-        <button onclick="window.adminManager.sendBroadcast()" class="btn-golden-cta w-full py-2.5 text-xs font-black shadow-md">
-          🚀 Diffuser l'annonce en direct
-        </button>
-      </div>
-
-      <div class="glass-card p-5 space-y-4">
-        <div class="flex items-center justify-between">
-          <h3 class="font-heading font-black text-base text-slate-900 dark:text-white">Gestion des Comptes Étudiants</h3>
-        </div>
-        <input type="text" id="admin-user-search" oninput="window.adminManager.searchQuery = this.value; window.adminManager.renderUsers();" placeholder="Rechercher un étudiant..." class="w-full p-3 rounded-xl border border-slate-300 text-xs">
-        <div id="admin-users-table-body" class="space-y-2.5"></div>
-      </div>
-    </section>
-
-    <!-- ========================================================================= -->
-    <!-- WORKSPACE TAB 6 : RÉGLAGES                                               -->
-    <!-- ========================================================================= -->
-    <section id="page-settings" class="app-page hidden space-y-5 pb-6">
-      <div>
-        <h2 class="font-heading text-2xl font-black text-slate-900 dark:text-white">Réglages & Préférences</h2>
-        <p class="text-xs text-slate-500">Configure tes notifications, villes et alertes sonores.</p>
-      </div>
-
-      <!-- Compte -->
-      <div class="glass-card p-5 space-y-3">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-lg">👤</div>
-            <div>
-              <div id="settings-user-display-name" class="font-bold text-sm text-slate-900 dark:text-white">Compte Étudiant</div>
-              <div id="settings-user-display-email" class="text-xs text-slate-500">Non connecté</div>
+          <div class="glass-card p-5 space-y-4">
+            <h3 class="font-heading font-bold text-base text-[#111536] dark:text-white">Localisation & Méthode de calcul</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Ville</label>
+                <select id="spirituality-city-select" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
+                  <option value="Dakar">Dakar (Sénégal)</option>
+                  <option value="Thiès">Thiès (Sénégal)</option>
+                  <option value="Saint-Louis">Saint-Louis (Sénégal)</option>
+                  <option value="Touba">Touba (Sénégal)</option>
+                  <option value="Ziguinchor">Ziguinchor (Sénégal)</option>
+                  <option value="Abidjan">Abidjan (Côte d'Ivoire)</option>
+                  <option value="Bamako">Bamako (Mali)</option>
+                  <option value="Conakry">Conakry (Guinée)</option>
+                  <option value="Nouakchott">Nouakchott (Mauritanie)</option>
+                  <option value="Casablanca">Casablanca (Maroc)</option>
+                  <option value="Paris">Paris (France)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Méthode de calcul</label>
+                <select id="spirituality-method-select" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
+                  <option value="3">Ligue Islamique Mondiale (MWL)</option>
+                  <option value="2">ISNA (Amérique du Nord)</option>
+                  <option value="4">Umm Al-Qura (La Mecque)</option>
+                  <option value="5">Autorité Égyptienne</option>
+                  <option value="12">UOIF (France)</option>
+                </select>
+              </div>
+              <div class="flex items-end">
+                <button onclick="window.appController.updateSpiritualityConfig()" class="btn-etudia-primary w-full py-2.5 text-xs">
+                  Actualiser les horaires
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-        <div class="flex gap-2 pt-1">
-          <button onclick="window.appController.openAuthModal('login')" class="btn-royal-blue flex-1 py-2 text-xs">Connexion / Inscription</button>
-          <button onclick="window.appController.handleLogout()" class="btn-pill-white px-4 py-2 text-xs">Déconnexion</button>
-        </div>
-      </div>
+        </section>
 
-      <!-- Notifications & Alertes -->
-      <div class="glass-card p-5 space-y-4">
-        <h3 class="font-heading font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
-          <span>🔔</span> Notifications & Alertes Sonores
-        </h3>
-        <button id="setting-request-notif-btn" onclick="window.notificationManager.requestPermission().then(() => window.appController.renderSettings())" class="btn-royal-blue w-full py-2.5 text-xs">
-          🔔 Activer les notifications push web
-        </button>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Son de rappel & prière</label>
-          <div class="flex gap-2">
-            <select id="setting-sound-type" class="flex-1 p-2.5 rounded-xl border border-slate-300 text-sm">
-              <option value="adhan">🕌 Adhan (Appel mélodieux)</option>
-              <option value="doux">🔔 Son doux / Carillon</option>
-              <option value="zen">🧘 Cloche Zen</option>
-              <option value="bip">⏰ Bip moderne</option>
-            </select>
-            <button onclick="window.appController.testCurrentSound()" class="btn-pill-white px-4 text-xs font-bold">Tester</button>
+        <!-- =================================================================== -->
+        <!-- PAGE 7 : NOTIFICATIONS                                              -->
+        <!-- =================================================================== -->
+        <section id="page-notifications" class="app-page hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-heading text-2xl font-black text-[#111536] dark:text-white">Centre de Notifications</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Rappels de cours, devoirs à rendre, horaires et annonces ETUD'IA.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="window.appController.markAllNotificationsRead()" class="btn-etudia-secondary px-3.5 py-2 text-xs">
+                <i data-lucide="check-check" class="w-4 h-4 text-[#18B981]"></i>
+                <span>Tout marquer comme lu</span>
+              </button>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <!-- Prières -->
-      <div class="glass-card p-5 space-y-4">
-        <h3 class="font-heading font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
-          <span>🕌</span> Configuration des Prières
-        </h3>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Ville</label>
-          <select id="setting-prayer-city" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
-            <option value="Dakar" selected>Dakar (Sénégal)</option>
-            <option value="Thiès">Thiès (Sénégal)</option>
-            <option value="Saint-Louis">Saint-Louis (Sénégal)</option>
-            <option value="Touba">Touba (Sénégal)</option>
-            <option value="Abidjan">Abidjan (Côte d'Ivoire)</option>
-            <option value="Bamako">Bamako (Mali)</option>
-            <option value="Paris">Paris (France)</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Configuration Moteur Intelligence Artificielle -->
-      <div class="glass-card p-5 space-y-3.5">
-        <div class="flex items-center justify-between">
-          <h3 class="font-heading font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
-            <span>🤖</span> Moteur IA (Google Gemini 2.5 Flash)
-          </h3>
-          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">0 € Gratuit</span>
-        </div>
-        <p class="text-xs text-slate-500 leading-relaxed">
-          Pour une puissance maximale sur les cours longs, la création de sites et le code sans aucune limite, vous pouvez ajouter votre clé Google Gemini personnelle.
-        </p>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Clé API Google Gemini (Optionnelle)</label>
-          <div class="relative">
-            <input type="password" id="setting-gemini-key" placeholder="Ex: AIzaSy..." class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono pr-20">
-            <button type="button" onclick="const input = document.getElementById('setting-gemini-key'); input.type = input.type === 'password' ? 'text' : 'password';" class="absolute right-2 top-2 px-2 py-1 text-[11px] font-bold text-slate-400 hover:text-blue-600">Afficher</button>
+          <div class="p-1 rounded-xl bg-white dark:bg-[#14193D] border border-slate-200 dark:border-slate-800 inline-flex flex-wrap gap-1">
+            <button onclick="window.appController.setNotifFilter('all')" id="notif-filter-all" class="px-3.5 py-1.5 rounded-lg text-xs font-bold">Toutes</button>
+            <button onclick="window.appController.setNotifFilter('course')" id="notif-filter-course" class="px-3.5 py-1.5 rounded-lg text-xs font-bold">Cours</button>
+            <button onclick="window.appController.setNotifFilter('task')" id="notif-filter-task" class="px-3.5 py-1.5 rounded-lg text-xs font-bold">Devoirs</button>
+            <button onclick="window.appController.setNotifFilter('prayer')" id="notif-filter-prayer" class="px-3.5 py-1.5 rounded-lg text-xs font-bold">Prières</button>
+            <button onclick="window.appController.setNotifFilter('info')" id="notif-filter-info" class="px-3.5 py-1.5 rounded-lg text-xs font-bold">Infos</button>
           </div>
-        </div>
-        <div class="text-[11px] text-slate-500 flex items-center justify-between pt-1">
-          <span>Pas encore de clé ?</span>
-          <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="text-blue-600 hover:underline font-bold">Créer une clé gratuite en 10 secondes ↗</a>
-        </div>
-      </div>
 
-      <!-- Section PWA & Installation sur l'appareil -->
-      <div class="glass-card p-5 space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="font-heading font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
-            <i data-lucide="download-cloud" class="w-4 h-4 text-blue-600 dark:text-blue-400"></i>
-            <span>Application Mobile & Hors-Ligne (PWA)</span>
-          </h3>
-          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">PWA Active</span>
-        </div>
-        <p class="text-xs text-slate-500 leading-relaxed">
-          Installez Mon Binom sur votre écran d'accueil iPhone, Android ou PC pour ouvrir l'application en plein écran comme une vraie appli native et consulter vos cours hors-ligne.
-        </p>
-        <button type="button" onclick="window.appController.triggerPWAInstall()" class="btn-pill-white w-full py-2.5 text-xs font-bold flex items-center justify-center gap-2 border-blue-200 hover:border-blue-400 text-blue-700 dark:text-blue-300">
-          <i data-lucide="download" class="w-4 h-4"></i>
-          <span>Installer Mon Binom sur cet appareil</span>
-        </button>
-      </div>
+          <div id="notifications-list-container" class="space-y-2.5"></div>
+        </section>
 
-      <button onclick="window.appController.saveSettingsFromForm()" class="btn-royal-blue w-full py-3 text-sm font-bold shadow-lg">
-        Enregistrer les préférences
-      </button>
-    </section>
+        <!-- =================================================================== -->
+        <!-- PAGE 8 : PROFIL                                                     -->
+        <!-- =================================================================== -->
+        <section id="page-profile" class="app-page hidden space-y-5">
+          <div>
+            <h2 class="font-heading text-2xl font-black text-[#111536] dark:text-white">Mon Profil Étudiant</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Identité académique, établissement et synchronisation de compte.</p>
+          </div>
 
-  </main>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-4 glass-card p-6 text-center space-y-4">
+              <div id="profile-avatar-preview" class="w-24 h-24 rounded-full mx-auto bg-gradient-to-tr from-[#6929E8] to-[#8955F5] text-white font-black text-3xl flex items-center justify-center shadow-lg overflow-hidden">
+                ET
+              </div>
+              <div>
+                <h3 id="profile-card-name" class="font-heading font-black text-xl text-[#111536] dark:text-white">Étudiant</h3>
+                <p id="profile-card-email" class="text-xs text-slate-500">Compte local</p>
+                <span id="profile-card-badge" class="inline-block mt-2 px-3 py-1 rounded-full bg-[#EDE7FF] text-[#6929E8] text-[11px] font-bold">Étudiant ETUD'IA</span>
+              </div>
+              <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-2">
+                <button id="profile-auth-action-btn" onclick="window.appController.openAuthModal('login')" class="btn-etudia-primary w-full py-2.5 text-xs">Se connecter / Créer un compte</button>
+                <button id="profile-logout-btn" onclick="window.appController.handleLogout()" class="hidden btn-etudia-secondary w-full py-2.5 text-xs text-rose-600">Se déconnecter</button>
+              </div>
+            </div>
 
-  <!-- ================= FOOTER FIDÈLE À LA MAQUETTE ================= -->
-  <footer class="bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-800 py-8 px-4 sm:px-8 mt-auto">
-    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-sm">
-      
-      <!-- Logo Footer -->
-      <div class="flex items-center gap-3">
-        <img src="images/logo-official.png" alt="Mon Binom" class="h-8 sm:h-10 w-auto object-contain">
-      </div>
+            <form onsubmit="event.preventDefault(); window.appController.saveProfileFromForm();" class="lg:col-span-8 glass-card p-6 space-y-4">
+              <h3 class="font-heading font-bold text-base text-[#111536] dark:text-white">Informations personnelles & académiques</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1">Nom & Prénom</label>
+                  <input type="text" id="profile-input-name" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1">Adresse e-mail</label>
+                  <input type="email" id="profile-input-email" disabled class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-sm text-slate-500">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1">Niveau d'études</label>
+                  <input type="text" id="profile-input-level" placeholder="Ex : Licence 3, Master 1, Terminale..." class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1">Filière / Spécialité</label>
+                  <input type="text" id="profile-input-field" placeholder="Ex : Génie Logiciel, Médecine, Droit..." class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1">Établissement / Université</label>
+                  <input type="text" id="profile-input-school" placeholder="Ex : UCAD, UADB, Polytechnique..." class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 mb-1">Photo de profil (URL image optionnelle)</label>
+                  <input type="url" id="profile-input-avatar" placeholder="https://..." class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
+                </div>
+              </div>
+              <div class="pt-2 flex justify-end">
+                <button type="submit" class="btn-etudia-primary px-6 py-2.5 text-xs">Enregistrer mon profil</button>
+              </div>
+            </form>
+          </div>
+        </section>
 
-      <!-- Liens Navigation Footer -->
-      <div class="flex flex-wrap items-center justify-center gap-5 font-semibold text-slate-600 dark:text-slate-400 text-xs sm:text-sm">
-        <a href="#accueil" onclick="window.appController.showLandingView()" class="hover:text-blue-600 transition">Accueil</a>
-        <a href="#fonctionnalites" class="hover:text-blue-600 transition">Fonctionnalités</a>
-        <a href="#a-propos" class="hover:text-blue-600 transition">À propos</a>
-        <a href="#faq" class="hover:text-blue-600 transition">FAQ</a>
-        <a href="#contact" class="hover:text-blue-600 transition">Contact</a>
-      </div>
+        <!-- =================================================================== -->
+        <!-- PAGE 9 : PARAMÈTRES                                                 -->
+        <!-- =================================================================== -->
+        <section id="page-settings" class="app-page hidden space-y-5">
+          <div>
+            <h2 class="font-heading text-2xl font-black text-[#111536] dark:text-white">Paramètres de l'Application</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Apparence, notifications, sons, sécurité, clé IA personnelle et sauvegarde.</p>
+          </div>
 
-      <!-- Réseaux Sociaux & Mention Finale -->
-      <div class="flex items-center gap-4 text-slate-500">
-        <span class="text-xs font-medium text-slate-500">Ensemble vers un quotidien équilibré 🤍</span>
-      </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Notifications & Audio -->
+            <div class="glass-card p-5 space-y-4">
+              <h3 class="font-heading font-bold text-base text-[#111536] dark:text-white flex items-center gap-2">
+                <i data-lucide="bell" class="w-4 h-4 text-[#6929E8]"></i> Notifications & Alertes
+              </h3>
+              <button id="setting-request-notif-btn" onclick="window.notificationManager.requestPermission().then(() => window.appController.renderSettings())" class="btn-etudia-primary w-full py-2.5 text-xs">
+                Activer les notifications push web
+              </button>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1">Son de rappel</label>
+                  <select id="setting-sound-type" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-xs">
+                    <option value="adhan">Adhan (Appel mélodieux)</option>
+                    <option value="doux">Carillon doux</option>
+                    <option value="zen">Cloche Zen</option>
+                    <option value="bip">Bip moderne</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1">Rappel avant cours</label>
+                  <select id="setting-course-reminder" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-xs">
+                    <option value="10">10 minutes avant</option>
+                    <option value="15">15 minutes avant</option>
+                    <option value="30">30 minutes avant</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-slate-500 mb-1">
+                  <span>Volume des alertes</span>
+                  <button type="button" onclick="window.appController.testCurrentSound()" class="text-[#6929E8] font-bold hover:underline">Tester le son</button>
+                </div>
+                <input type="range" id="setting-volume" min="0" max="1" step="0.1" class="w-full accent-[#6929E8]">
+              </div>
+            </div>
 
+            <!-- Apparence & Clé IA personnelle -->
+            <div class="glass-card p-5 space-y-4">
+              <h3 class="font-heading font-bold text-base text-[#111536] dark:text-white flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-[#6929E8]"></i> Thème & Moteur IA
+              </h3>
+              <div class="flex items-center justify-between p-3 rounded-xl bg-[#F6F7FB] dark:bg-[#1B204A]">
+                <span class="text-xs font-bold">Mode Sombre (Dark Mode)</span>
+                <button type="button" onclick="window.appController.toggleTheme()" class="btn-etudia-secondary px-3.5 py-1.5 text-xs">Basculer</button>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Clé API Google Gemini personnelle (Optionnelle)</label>
+                <div class="relative">
+                  <input type="password" id="setting-gemini-key" placeholder="Ex: AIzaSy... ou AQ..." class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-xs font-mono pr-20">
+                  <button type="button" onclick="const inp = document.getElementById('setting-gemini-key'); inp.type = inp.type === 'password' ? 'text' : 'password';" class="absolute right-2 top-2 px-2 py-1 text-[11px] font-bold text-slate-400 hover:text-[#6929E8]">Afficher</button>
+                </div>
+                <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="inline-block mt-1.5 text-[11px] text-[#6929E8] font-bold hover:underline">Créer une clé gratuite sur Google AI Studio ↗</a>
+              </div>
+            </div>
+
+            <!-- PWA & Sauvegarde Données -->
+            <div class="glass-card p-5 space-y-3 lg:col-span-2">
+              <h3 class="font-heading font-bold text-base text-[#111536] dark:text-white flex items-center gap-2">
+                <i data-lucide="shield" class="w-4 h-4 text-[#18B981]"></i> Application PWA, Sécurité & Sauvegarde
+              </h3>
+              <div class="flex flex-wrap gap-2.5">
+                <button type="button" onclick="window.appController.triggerPWAInstall()" class="btn-etudia-secondary px-4 py-2 text-xs">
+                  <i data-lucide="download" class="w-4 h-4 text-[#6929E8]"></i> Installer ETUD'IA (PWA)
+                </button>
+                <button type="button" onclick="window.appController.exportUserData()" class="btn-etudia-secondary px-4 py-2 text-xs">
+                  <i data-lucide="file-down" class="w-4 h-4"></i> Exporter mes données (JSON)
+                </button>
+                <button type="button" onclick="window.appController.saveSettingsFromForm()" class="btn-etudia-primary px-6 py-2 text-xs ml-auto">
+                  Enregistrer les paramètres
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- PAGE 10 : ADMIN SOULEYMANE DIAGNE (CONSERVÉE INTÉGRALEMENT)         -->
+        <!-- =================================================================== -->
+        <section id="page-admin" class="app-page hidden space-y-6 pb-6">
+          <div class="glass-card p-5 border-l-4 border-l-[#6929E8] flex items-center justify-between">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-[#EDE7FF] text-[#6929E8] flex items-center justify-center text-2xl font-black">👑</div>
+              <div>
+                <div class="text-[10px] font-black uppercase tracking-widest text-[#6929E8]">Fondateur & Administrateur ETUD'IA</div>
+                <h2 class="font-heading text-xl font-black text-[#111536] dark:text-white">Souleymane Diagne</h2>
+                <div class="text-xs text-slate-500">souleymanediagne740@gmail.com</div>
+              </div>
+            </div>
+            <button onclick="window.adminManager.loadOverview(); window.adminManager.loadUsers();" class="btn-etudia-secondary px-3.5 py-2 text-xs">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span>Actualiser</span>
+            </button>
+          </div>
+
+          <div id="admin-kpi-container" class="space-y-4"></div>
+
+          <div class="glass-card p-5 space-y-3">
+            <h3 class="font-heading font-bold text-base text-[#111536] dark:text-white flex items-center gap-2">
+              <i data-lucide="megaphone" class="w-4 h-4 text-[#6929E8]"></i>
+              <span>Diffuser une annonce générale aux étudiants</span>
+            </h3>
+            <input type="text" id="admin-broadcast-title" placeholder="Titre de l'annonce..." class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-xs font-bold">
+            <textarea id="admin-broadcast-msg" rows="3" placeholder="Message officiel..." class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-xs"></textarea>
+            <button onclick="window.adminManager.sendBroadcast()" class="btn-etudia-primary w-full py-2.5 text-xs">
+              Diffuser l'annonce en direct
+            </button>
+          </div>
+
+          <div class="glass-card p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-heading font-bold text-base text-[#111536] dark:text-white">Gestion des Comptes Étudiants</h3>
+            </div>
+            <input type="text" id="admin-user-search" oninput="window.adminManager.searchQuery = this.value; window.adminManager.renderUsers();" placeholder="Rechercher un étudiant..." class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-xs">
+            <div id="admin-users-table-body" class="space-y-2.5"></div>
+          </div>
+        </section>
+
+      </main>
     </div>
-  </footer>
 
-  <!-- ================= MODALS : AUTH, COURS & TÂCHES ================= -->
+    <!-- BARRE DE NAVIGATION MOBILE INFÉRIEURE -->
+    <nav class="nav-bottom-mobile lg:hidden grid grid-cols-5 items-center px-2">
+      <button data-tab="home" onclick="window.appController.switchTab('home')" class="tab-btn flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-bold text-[#6929E8]">
+        <i data-lucide="home" class="w-5 h-5"></i>
+        <span>Accueil</span>
+      </button>
+      <button data-tab="ai" onclick="window.appController.switchTab('ai')" class="tab-btn flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-semibold text-slate-500">
+        <i data-lucide="bot" class="w-5 h-5"></i>
+        <span>Binôme IA</span>
+      </button>
+      <button data-tab="schedule" onclick="window.appController.switchTab('schedule')" class="tab-btn flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-semibold text-slate-500">
+        <i data-lucide="calendar" class="w-5 h-5"></i>
+        <span>Planning</span>
+      </button>
+      <button data-tab="tasks" onclick="window.appController.switchTab('tasks')" class="tab-btn flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-semibold text-slate-500">
+        <i data-lucide="check-square" class="w-5 h-5"></i>
+        <span>Devoirs</span>
+      </button>
+      <button onclick="window.appController.toggleMobileSidebar(true)" class="flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-semibold text-slate-500">
+        <i data-lucide="grid" class="w-5 h-5"></i>
+        <span>Plus</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODALS : AUTH, COURS, VIDÉO, DEVOIRS, RÉVISIONS & PWA                   -->
+  <!-- ======================================================================= -->
+
   <!-- MODAL AUTH -->
   <div id="auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-sm p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+    <div class="bg-white dark:bg-[#14193D] rounded-3xl w-full max-w-sm p-6 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <img src="images/logo-official.png" alt="Mon Binom" class="h-8 w-auto object-contain">
-        </div>
-        <button onclick="window.appController.closeAuthModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold">✕</button>
+        <img src="images/logo-etudia.svg" alt="ETUD'IA" class="h-8 w-auto dark:hidden">
+        <img src="images/logo-etudia-dark.svg" alt="ETUD'IA" class="h-8 w-auto hidden dark:block">
+        <button onclick="window.appController.closeAuthModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center font-bold">✕</button>
       </div>
 
-      <div class="p-1 rounded-2xl bg-slate-100 dark:bg-slate-800 flex text-xs font-bold">
-        <button id="auth-tab-login" onclick="window.appController.openAuthModal('login')" class="flex-1 py-2 rounded-xl transition bg-blue-600 text-white shadow">
-          Se connecter
-        </button>
-        <button id="auth-tab-register" onclick="window.appController.openAuthModal('register')" class="flex-1 py-2 rounded-xl transition text-slate-600">
-          Créer un compte
-        </button>
+      <div class="p-1 rounded-2xl bg-[#F6F7FB] dark:bg-[#111536] flex text-xs font-bold">
+        <button id="auth-tab-login" onclick="window.appController.openAuthModal('login')" class="flex-1 py-2 rounded-xl transition bg-[#6929E8] text-white shadow">Se connecter</button>
+        <button id="auth-tab-register" onclick="window.appController.openAuthModal('register')" class="flex-1 py-2 rounded-xl transition text-slate-500">Créer un compte</button>
       </div>
 
       <div id="auth-error-msg" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-semibold"></div>
 
       <form id="auth-form-login" onsubmit="window.appController.submitLoginForm(event)" class="space-y-3.5">
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Email</label>
-          <input type="email" id="login-email" required placeholder="nom@exemple.com" class="w-full p-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600">
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Email</label>
+          <input type="email" id="login-email" required placeholder="nom@exemple.com" class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm focus:outline-none focus:border-[#6929E8]">
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Mot de passe</label>
-          <input type="password" id="login-password" required placeholder="••••••••" class="w-full p-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600">
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Mot de passe</label>
+          <input type="password" id="login-password" required placeholder="••••••••" class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm focus:outline-none focus:border-[#6929E8]">
         </div>
-        <button type="submit" class="btn-royal-blue w-full py-3 text-sm">Se connecter</button>
+        <button type="submit" class="btn-etudia-primary w-full py-3 text-sm">Se connecter</button>
         <div class="text-[11px] text-center text-slate-400 pt-1">
-          Fondateur : <span class="text-blue-600 font-bold cursor-pointer hover:underline" onclick="document.getElementById('login-email').value='souleymanediagne740@gmail.com'; document.getElementById('login-password').value='Alassane14';">Remplir Souleymane Diagne</span>
+          Fondateur : <span class="text-[#6929E8] dark:text-[#A78BFA] font-bold cursor-pointer hover:underline" onclick="document.getElementById('login-email').value='souleymanediagne740@gmail.com'; document.getElementById('login-password').value='Alassane14';">Remplir Souleymane Diagne</span>
         </div>
       </form>
 
       <form id="auth-form-register" onsubmit="window.appController.submitRegisterForm(event)" class="hidden space-y-3.5">
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Nom complet</label>
-          <input type="text" id="register-name" required placeholder="Ex : Cheikh Diallo" class="w-full p-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600">
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Nom complet</label>
+          <input type="text" id="register-name" required placeholder="Ex : Cheikh Diallo" class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm focus:outline-none focus:border-[#6929E8]">
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Email</label>
-          <input type="email" id="register-email" required placeholder="etudiant@uadb.sn" class="w-full p-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600">
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Email</label>
+          <input type="email" id="register-email" required placeholder="etudiant@univ.sn" class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm focus:outline-none focus:border-[#6929E8]">
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Ville (pour les prières)</label>
-          <select id="register-city" class="w-full p-3 rounded-xl border border-slate-300 text-sm">
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Ville (pour les prières)</label>
+          <select id="register-city" class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
             <option value="Dakar" selected>Dakar (Sénégal)</option>
             <option value="Thiès">Thiès</option>
             <option value="Saint-Louis">Saint-Louis</option>
@@ -950,90 +1120,91 @@
           </select>
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Mot de passe (min 6 car.)</label>
-          <input type="password" id="register-password" required minlength="6" placeholder="••••••••" class="w-full p-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-blue-600">
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Mot de passe (min 6 car.)</label>
+          <input type="password" id="register-password" required minlength="6" placeholder="••••••••" class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm focus:outline-none focus:border-[#6929E8]">
         </div>
-        <button type="submit" class="btn-royal-blue w-full py-3 text-sm">Créer mon compte</button>
+        <button type="submit" class="btn-etudia-primary w-full py-3 text-sm">Créer mon compte ETUD'IA</button>
       </form>
     </div>
   </div>
 
   <!-- MODAL COURS -->
   <div id="course-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md p-6 border border-slate-200 shadow-2xl space-y-3">
+    <div class="bg-white dark:bg-[#14193D] rounded-3xl w-full max-w-md p-6 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-2">
-        <h3 id="course-modal-title" class="font-heading font-black text-lg text-slate-900 dark:text-white">Ajouter un cours</h3>
-        <button onclick="window.appController.closeCourseModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center font-bold">✕</button>
+        <h3 id="course-modal-title" class="font-heading font-black text-lg text-[#111536] dark:text-white">Ajouter un cours</h3>
+        <button onclick="window.appController.closeCourseModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold">✕</button>
       </div>
       <form onsubmit="window.appController.submitCourseForm(event)" class="space-y-3">
         <input type="hidden" id="course-form-id">
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Matière *</label>
-          <input type="text" id="course-form-subject" required placeholder="Ex : Algorithmique" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Jour *</label>
-          <select id="course-form-day" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
-            <option value="1">Lundi</option>
-            <option value="2">Mardi</option>
-            <option value="3">Mercredi</option>
-            <option value="4">Jeudi</option>
-            <option value="5">Vendredi</option>
-            <option value="6">Samedi</option>
-            <option value="0">Dimanche</option>
-          </select>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Matière *</label>
+          <input type="text" id="course-form-subject" required placeholder="Ex : Algorithmique" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Début *</label>
-            <input type="time" id="course-form-start" required value="08:30" class="w-full p-2 rounded-xl border border-slate-300 text-sm">
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Jour *</label>
+            <select id="course-form-day" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
+              <option value="1">Lundi</option>
+              <option value="2">Mardi</option>
+              <option value="3">Mercredi</option>
+              <option value="4">Jeudi</option>
+              <option value="5">Vendredi</option>
+              <option value="6">Samedi</option>
+              <option value="0">Dimanche</option>
+            </select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Fin *</label>
-            <input type="time" id="course-form-end" required value="10:30" class="w-full p-2 rounded-xl border border-slate-300 text-sm">
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Couleur</label>
+            <select id="course-form-color" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
+              <option value="#6929E8">Violet ETUD'IA</option>
+              <option value="#18B981">Vert Validation</option>
+              <option value="#0284c7">Bleu Ciel</option>
+              <option value="#d97706">Ambre</option>
+              <option value="#e11d48">Rose</option>
+            </select>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
-            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Salle</label>
-            <input type="text" id="course-form-room" placeholder="Amphi B" class="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Début *</label>
+            <input type="time" id="course-form-start" required value="08:30" class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Fin *</label>
+            <input type="time" id="course-form-end" required value="10:30" class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Lieu / Salle</label>
+            <input type="text" id="course-form-room" placeholder="Amphi B" class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Professeur</label>
-            <input type="text" id="course-form-teacher" placeholder="Prof. Diallo" class="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+            <input type="text" id="course-form-teacher" placeholder="Prof. Diallo" class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
           </div>
         </div>
-
         <div>
-          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
-            🎥 Lien Vidéo du cours (YouTube, Drive, Loom ou MP4)
-          </label>
-          <input type="url" id="course-form-video" placeholder="https://www.youtube.com/watch?v=... ou lien Drive" class="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Lien Vidéo du cours (YouTube, Drive, Loom, MP4)</label>
+          <input type="url" id="course-form-video" placeholder="https://www.youtube.com/watch?v=..." class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-xs">
         </div>
-
         <div>
-          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
-            📸 Photo du tableau ou schéma de cours (Lien image)
-          </label>
-          <input type="url" id="course-form-photo" placeholder="https://... photo du tableau ou note" class="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Photo du tableau ou schéma (URL image)</label>
+          <input type="url" id="course-form-photo" placeholder="https://..." class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-xs">
         </div>
-
         <div>
           <div class="flex items-center justify-between mb-1">
-            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300">
-              📑 Résumé & Fiche de révision du cours
-            </label>
-            <button type="button" onclick="window.appController.generateCourseSummaryWithAI()" class="text-[11px] text-blue-600 dark:text-blue-400 font-bold hover:underline flex items-center gap-1">
-              🤖 Résumer avec l'IA
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300">Résumé & Fiche du cours</label>
+            <button type="button" onclick="window.appController.generateCourseSummaryWithAI()" class="text-[11px] text-[#6929E8] dark:text-[#A78BFA] font-bold hover:underline">
+              Générer avec Binôme IA ✨
             </button>
           </div>
-          <textarea id="course-form-summary" rows="3" placeholder="Points clés à retenir, définitions ou résumé..." class="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"></textarea>
+          <textarea id="course-form-summary" rows="3" placeholder="Points clés à retenir..." class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-xs"></textarea>
         </div>
-
-        <input type="hidden" id="course-form-color" value="#2563eb">
         <div class="pt-2 flex gap-2">
-          <button type="button" onclick="window.appController.closeCourseModal()" class="btn-pill-white flex-1 py-2.5 text-xs">Annuler</button>
-          <button type="submit" class="btn-royal-blue flex-1 py-2.5 text-xs">Enregistrer</button>
+          <button type="button" onclick="window.appController.closeCourseModal()" class="btn-etudia-secondary flex-1 py-2.5 text-xs">Annuler</button>
+          <button type="submit" class="btn-etudia-primary flex-1 py-2.5 text-xs">Enregistrer</button>
         </div>
       </form>
     </div>
@@ -1041,154 +1212,190 @@
 
   <!-- MODAL LECTEUR VIDÉO DU COURS -->
   <div id="course-video-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-3xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 p-4 sm:p-6">
+    <div class="bg-white dark:bg-[#14193D] rounded-3xl w-full max-w-3xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4 p-4 sm:p-6">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <span class="w-8 h-8 rounded-xl bg-red-100 text-red-600 flex items-center justify-center font-bold text-sm">▶</span>
-          <h3 id="course-video-modal-title" class="font-heading font-black text-base sm:text-lg text-slate-900 dark:text-white truncate">Vidéo du cours</h3>
+          <span class="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center font-bold text-sm">▶</span>
+          <h3 id="course-video-modal-title" class="font-heading font-black text-base sm:text-lg text-[#111536] dark:text-white truncate">Vidéo du cours</h3>
         </div>
-        <button onclick="window.appController.closeCourseVideoModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center font-bold text-sm">✕</button>
+        <button onclick="window.appController.closeCourseVideoModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold text-sm">✕</button>
       </div>
-      <div id="course-video-player-container" class="w-full aspect-video rounded-2xl overflow-hidden bg-black flex items-center justify-center">
-        <!-- Contenu vidéo injecté en JS -->
-      </div>
-      <div class="flex justify-end pt-1">
-        <button onclick="window.appController.closeCourseVideoModal()" class="btn-pill-white px-5 py-2 text-xs">Fermer</button>
+      <div id="course-video-player-container" class="w-full aspect-video rounded-2xl overflow-hidden bg-black flex items-center justify-center"></div>
+      <div class="flex justify-end">
+        <button onclick="window.appController.closeCourseVideoModal()" class="btn-etudia-secondary px-5 py-2 text-xs">Fermer</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL TÂCHE -->
+  <!-- MODAL DEVOIR (CRÉATION & MODIFICATION COMPLÈTE) -->
   <div id="task-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md p-6 border border-slate-200 shadow-2xl space-y-3">
+    <div class="bg-white dark:bg-[#14193D] rounded-3xl w-full max-w-md p-6 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-2">
-        <h3 class="font-heading font-black text-lg text-slate-900 dark:text-white">Nouveau devoir ou révision</h3>
-        <button onclick="window.appController.closeTaskModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center font-bold">✕</button>
+        <h3 id="task-modal-title" class="font-heading font-black text-lg text-[#111536] dark:text-white">Nouveau devoir</h3>
+        <button onclick="window.appController.closeTaskModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold">✕</button>
       </div>
       <form onsubmit="window.appController.submitTaskForm(event)" class="space-y-3">
+        <input type="hidden" id="task-form-id">
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Titre de la tâche *</label>
-          <input type="text" id="task-form-title" required placeholder="Ex : TD d'Algorithmique n°2" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Titre *</label>
+          <input type="text" id="task-form-title" required placeholder="Ex : TD d'Algorithmique n°2" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Catégorie</label>
-          <select id="task-form-category" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm">
-            <option value="devoir">📝 Devoir / Rendu</option>
-            <option value="revision">🧠 Révision & Examen</option>
-            <option value="habitude">⭐ Habitude Quotidienne</option>
-          </select>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Description</label>
+          <textarea id="task-form-description" rows="2" placeholder="Détails, consignes ou chapitres concernés..." class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-xs"></textarea>
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Date</label>
-            <input type="date" id="task-form-date" required class="w-full p-2 rounded-xl border border-slate-300 text-sm">
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Matière</label>
+            <input type="text" id="task-form-subject" placeholder="Ex : Mathématiques" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Heure</label>
-            <input type="time" id="task-form-time" required value="18:00" class="w-full p-2 rounded-xl border border-slate-300 text-sm">
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Catégorie</label>
+            <select id="task-form-category" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
+              <option value="devoir">Devoir / Rendu</option>
+              <option value="revision">Révision & Examen</option>
+              <option value="habitude">Habitude</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Priorité</label>
+            <select id="task-form-priority" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
+              <option value="high">Haute (Urgent)</option>
+              <option value="medium" selected>Moyenne</option>
+              <option value="low">Basse</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Statut</label>
+            <select id="task-form-status" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
+              <option value="todo">À faire</option>
+              <option value="in_progress">En cours</option>
+              <option value="done">Terminé</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Date limite</label>
+            <input type="date" id="task-form-date" required class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Heure</label>
+            <input type="time" id="task-form-time" required value="18:00" class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
           </div>
         </div>
         <div class="pt-2 flex gap-2">
-          <button type="button" onclick="window.appController.closeTaskModal()" class="btn-pill-white flex-1 py-2.5 text-xs">Annuler</button>
-          <button type="submit" class="btn-royal-blue flex-1 py-2.5 text-xs">Créer la tâche</button>
+          <button type="button" onclick="window.appController.closeTaskModal()" class="btn-etudia-secondary flex-1 py-2.5 text-xs">Annuler</button>
+          <button type="submit" class="btn-etudia-primary flex-1 py-2.5 text-xs">Enregistrer</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ================= BANNIÈRE FLOTTANTE D'INSTALLATION PWA ================= -->
-  <div id="pwa-floating-bar" class="pwa-install-banner fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-blue-200 dark:border-blue-800 rounded-2xl shadow-2xl p-3.5 transition-all duration-300 flex items-center justify-between gap-3 animate-fade-in">
-    <div class="flex items-center gap-3">
-      <img src="images/logo-official.png" alt="Mon Binom" class="w-10 h-10 object-contain rounded-xl p-1 bg-blue-50 dark:bg-blue-900/40 border border-blue-100 dark:border-blue-800">
-      <div>
-        <div class="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-          <span>Installer Mon Binom</span>
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300">PWA</span>
+  <!-- MODAL FICHE DE RÉVISION -->
+  <div id="revision-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
+    <div class="bg-white dark:bg-[#14193D] rounded-3xl w-full max-w-lg p-6 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-2">
+        <h3 id="revision-modal-title" class="font-heading font-black text-lg text-[#111536] dark:text-white">Nouvelle fiche de révision</h3>
+        <button onclick="window.appController.closeRevisionModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <form onsubmit="window.appController.submitRevisionForm(event)" class="space-y-3">
+        <input type="hidden" id="revision-form-id">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Matière *</label>
+            <input type="text" id="revision-form-subject" required placeholder="Ex : Algorithmique" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Chapitre *</label>
+            <input type="text" id="revision-form-chapter" required placeholder="Ex : Graphes & Parcours BFS" class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-sm">
+          </div>
         </div>
-        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">Accédez à vos cours et rappels hors-ligne.</p>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300">Synthèse / Définitions clés *</label>
+            <button type="button" onclick="window.appController.generateRevisionWithAI()" class="text-[11px] text-[#6929E8] dark:text-[#A78BFA] font-bold hover:underline">Générer fiche + quiz via Binôme IA ✨</button>
+          </div>
+          <textarea id="revision-form-content" required rows="5" placeholder="Rédige tes points clés ou clique sur « Générer avec Binôme IA »..." class="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-xs"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Question de quiz (optionnelle)</label>
+          <input type="text" id="revision-form-quiz-q" placeholder="Question rapide d'auto-évaluation" class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-xs mb-1.5">
+          <input type="text" id="revision-form-quiz-a" placeholder="Réponse attendue" class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1B204A] text-xs">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Maîtrise du chapitre (%)</label>
+          <input type="range" id="revision-form-progress" min="0" max="100" step="25" value="50" class="w-full accent-[#6929E8]">
+        </div>
+        <div class="pt-2 flex gap-2">
+          <button type="button" onclick="window.appController.closeRevisionModal()" class="btn-etudia-secondary flex-1 py-2.5 text-xs">Annuler</button>
+          <button type="submit" class="btn-etudia-primary flex-1 py-2.5 text-xs">Enregistrer la fiche</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BANNIÈRE FLOTTANTE PWA -->
+  <div id="pwa-floating-bar" class="pwa-install-banner fixed bottom-20 lg:bottom-5 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-30 bg-white/95 dark:bg-[#14193D]/95 backdrop-blur-xl border border-[#DDD6FE] dark:border-[#6929E8]/50 rounded-2xl shadow-2xl p-3.5 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <img src="icons/icon.svg" alt="ETUD'IA" class="w-10 h-10 rounded-xl">
+      <div>
+        <div class="text-xs font-black text-[#111536] dark:text-white flex items-center gap-1.5">
+          <span>Installer ETUD'IA</span>
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#EDE7FF] text-[#6929E8]">PWA</span>
+        </div>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">Accès rapide plein écran & hors-ligne.</p>
       </div>
     </div>
-    <div class="flex items-center gap-2">
-      <button onclick="window.appController.triggerPWAInstall()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md transition whitespace-nowrap flex items-center gap-1">
-        <i data-lucide="download" class="w-3.5 h-3.5"></i>
-        <span>Installer</span>
-      </button>
-      <button onclick="document.getElementById('pwa-floating-bar').classList.add('hidden')" class="w-7 h-7 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center justify-center transition" title="Fermer">
-        ✕
-      </button>
+    <div class="flex items-center gap-1.5">
+      <button onclick="window.appController.triggerPWAInstall()" class="btn-etudia-primary px-3 py-1.5 text-xs">Installer</button>
+      <button onclick="document.getElementById('pwa-floating-bar').classList.add('hidden')" class="w-7 h-7 rounded-full text-slate-400 hover:text-slate-700 flex items-center justify-center">✕</button>
     </div>
   </div>
 
   <!-- MODAL GUIDE D'INSTALLATION PWA -->
   <div id="pwa-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+    <div class="bg-white dark:bg-[#14193D] rounded-3xl w-full max-w-md p-6 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/40 flex items-center justify-center text-blue-600 dark:text-blue-400">
-            <i data-lucide="download-cloud" class="w-5 h-5"></i>
-          </div>
+          <img src="icons/icon.svg" alt="ETUD'IA" class="w-10 h-10 rounded-xl">
           <div>
-            <h3 class="font-heading font-black text-base text-slate-900 dark:text-white">Installer Mon Binom</h3>
-            <p class="text-xs text-slate-500">Application Progressive Web App (PWA)</p>
+            <h3 class="font-heading font-black text-base text-[#111536] dark:text-white">Installer ETUD'IA</h3>
+            <p class="text-xs text-slate-500">Application Progressive Web App</p>
           </div>
         </div>
-        <button onclick="document.getElementById('pwa-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold text-slate-500">✕</button>
+        <button onclick="document.getElementById('pwa-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold">✕</button>
       </div>
-
       <div class="space-y-3 text-xs text-slate-600 dark:text-slate-300">
-        <!-- Sur iPhone / iPad -->
-        <div class="p-3.5 rounded-2xl bg-blue-50/60 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 space-y-1.5">
-          <div class="font-bold text-blue-900 dark:text-blue-300 flex items-center gap-1.5">
-            <i data-lucide="smartphone" class="w-4 h-4 text-blue-600"></i>
-            <span>Sur iPhone / iPad (Safari) :</span>
-          </div>
-          <ol class="list-decimal list-inside space-y-1 text-slate-600 dark:text-slate-300 pl-1">
-            <li>Appuyez sur le bouton <strong>Partager</strong> <span class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200">⎋ ou ⬆️</span> en bas de l'écran.</li>
-            <li>Faites défiler vers le bas et sélectionnez <strong>« Sur l'écran d'accueil »</strong> ➕.</li>
-            <li>Cliquez sur <strong>« Ajouter »</strong> en haut à droite.</li>
-          </ol>
+        <div class="p-3.5 rounded-2xl bg-[#EDE7FF]/60 dark:bg-[#6929E8]/20 border border-[#DDD6FE] dark:border-[#6929E8]/30 space-y-1">
+          <div class="font-bold text-[#6929E8] dark:text-[#C4B5FD]">Sur iPhone / iPad (Safari) :</div>
+          <p>Appuyez sur <strong>Partager</strong> puis sur <strong>« Sur l'écran d'accueil »</strong>.</p>
         </div>
-
-        <!-- Sur Android (Chrome) -->
-        <div class="p-3.5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/50 space-y-1.5">
-          <div class="font-bold text-emerald-900 dark:text-emerald-300 flex items-center gap-1.5">
-            <i data-lucide="smartphone" class="w-4 h-4 text-emerald-600"></i>
-            <span>Sur Android (Chrome) :</span>
-          </div>
-          <ol class="list-decimal list-inside space-y-1 text-slate-600 dark:text-slate-300 pl-1">
-            <li>Appuyez sur le menu des <strong>3 points ⋮</strong> en haut à droite.</li>
-            <li>Sélectionnez <strong>« Installer l'application »</strong> ou « Ajouter à l'écran d'accueil ».</li>
-          </ol>
+        <div class="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-1">
+          <div class="font-bold text-[#18B981]">Sur Android (Chrome) :</div>
+          <p>Appuyez sur le menu <strong>⋮</strong> en haut à droite puis sur <strong>« Installer l'application »</strong>.</p>
         </div>
-
-        <!-- Sur Ordinateur (PC / Mac) -->
-        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5">
-          <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-            <i data-lucide="monitor" class="w-4 h-4 text-slate-600"></i>
-            <span>Sur Ordinateur (Chrome / Edge) :</span>
-          </div>
-          <p class="text-slate-600 dark:text-slate-300 pl-1">
-            Cliquez sur la petite icône d'installation située tout à droite dans votre barre d'adresse URL.
-          </p>
+        <div class="p-3.5 rounded-2xl bg-[#F6F7FB] dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
+          <div class="font-bold text-[#111536] dark:text-white">Sur Ordinateur (Chrome / Edge) :</div>
+          <p>Cliquez sur l'icône d'installation à droite de la barre d'adresse URL.</p>
         </div>
       </div>
-
-      <button onclick="document.getElementById('pwa-modal').classList.add('hidden')" class="btn-royal-blue w-full py-2.5 text-xs">
-        J'ai compris
-      </button>
+      <button onclick="document.getElementById('pwa-modal').classList.add('hidden')" class="btn-etudia-primary w-full py-2.5 text-xs">J'ai compris</button>
     </div>
   </div>
 
-  <!-- SCRIPTS -->
-  <script src="js/storage.js?v=2.2.0"></script>
-  <script src="js/audio.js?v=2.2.0"></script>
-  <script src="js/prayers.js?v=2.2.0"></script>
-  <script src="js/courses.js?v=2.2.0"></script>
-  <script src="js/tasks.js?v=2.2.0"></script>
-  <script src="js/notifications.js?v=2.2.0"></script>
-  <script src="js/auth.js?v=2.2.0"></script>
-  <script src="js/admin.js?v=2.2.0"></script>
-  <script src="js/ai.js?v=2.2.0"></script>
-  <script src="js/app.js?v=2.2.0"></script>
+  <!-- SCRIPTS APPLICATIFS -->
+  <script src="js/storage.js?v=3.0.0"></script>
+  <script src="js/audio.js?v=3.0.0"></script>
+  <script src="js/prayers.js?v=3.0.0"></script>
+  <script src="js/courses.js?v=3.0.0"></script>
+  <script src="js/tasks.js?v=3.0.0"></script>
+  <script src="js/notifications.js?v=3.0.0"></script>
+  <script src="js/auth.js?v=3.0.0"></script>
+  <script src="js/admin.js?v=3.0.0"></script>
+  <script src="js/ai.js?v=3.0.0"></script>
+  <script src="js/app.js?v=3.0.0"></script>
 </body>
 </html>

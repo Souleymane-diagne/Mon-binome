@@ -8,7 +8,10 @@ const STORAGE_KEYS = {
   PRAYERS: 'ma_prayers_v1',
   SETTINGS: 'ma_settings_v1',
   STATS: 'ma_stats_v1',
-  AI_CHAT: 'ma_ai_chat_v1'
+  AI_CHAT: 'ma_ai_chat_v1',
+  REVISIONS: 'ma_revisions_v1',
+  NOTIFICATIONS: 'ma_notifications_v1',
+  AI_THREADS: 'ma_ai_threads_v1'
 };
 
 const DEFAULT_SETTINGS = {
@@ -18,11 +21,55 @@ const DEFAULT_SETTINGS = {
   courseReminderMinutes: 15, // 10, 15, 30
   prayerCity: 'Dakar',
   prayerCountry: 'Senegal',
+  prayerMethod: 3, // Ligue Islamique Mondiale
   prayerAutoMode: true, // true = API Aladhan / calcul, false = manuel
   geminiApiKey: '',
   userName: 'Étudiant',
+  userLevel: 'Licence 3',
+  userField: 'Informatique & Sciences',
+  userSchool: 'Université / Grande École',
+  userAvatarUrl: '',
   onboardingSeen: false
 };
+
+const DEFAULT_REVISIONS = [
+  {
+    id: 'rev_1',
+    subject: 'Algorithmique & Structures de Données',
+    chapter: 'Complexité temporelle & Tri rapide',
+    content: 'Notations asymptotiques : O(1) constant, O(log n) logarithmique, O(n log n) quasi-linéaire (QuickSort/MergeSort en moyenne), O(n²) quadratique.\nAstuce examen : Toujours justifier le cas moyen vs pire cas du pivot.',
+    progress: 75,
+    mastered: false,
+    quiz: [
+      { q: 'Quelle est la complexité moyenne du Tri Fusion (MergeSort) ?', a: 'O(n log n)' },
+      { q: 'Dans quel cas QuickSort atteint-il O(n²) ?', a: 'Lorsque le pivot choisi est systématiquement le minimum ou le maximum.' }
+    ],
+    updatedAt: new Date().toISOString()
+  },
+  {
+    id: 'rev_2',
+    subject: 'Mathématiques — Analyse',
+    chapter: 'Intégration par parties & Primitives',
+    content: 'Formule clé : ∫ u(x)v\'(x) dx = [u(x)v(x)] - ∫ u\'(x)v(x) dx.\nMéthode ALPES pour choisir u(x) : Arctan/Logarithmes > Polynômes > Exponentielles > Sinus/Cosinus.',
+    progress: 100,
+    mastered: true,
+    quiz: [
+      { q: 'Quelle fonction dériver en priorité entre ln(x) et x² ?', a: 'ln(x) (règle ALPES)' }
+    ],
+    updatedAt: new Date().toISOString()
+  }
+];
+
+const DEFAULT_NOTIFICATIONS = [
+  {
+    id: 'notif_welcome_etudia',
+    type: 'info',
+    title: 'Bienvenue sur ETUD\'IA ✨',
+    body: 'Votre espace étudiant nouvelle génération est prêt : planning, devoirs, révisions, prières et Binôme IA.',
+    createdAt: new Date().toISOString(),
+    read: false
+  }
+];
 
 const DEFAULT_COURSES = [
   {
@@ -255,6 +302,37 @@ class StorageManager {
 
   saveAIChatHistory(history) {
     localStorage.setItem(STORAGE_KEYS.AI_CHAT, JSON.stringify(history.slice(-50))); // garder les 50 derniers
+  }
+
+  getRevisions() {
+    const data = localStorage.getItem(STORAGE_KEYS.REVISIONS);
+    if (!data) return [...DEFAULT_REVISIONS];
+    try { return JSON.parse(data); } catch (e) { return [...DEFAULT_REVISIONS]; }
+  }
+
+  saveRevisions(revisions) {
+    localStorage.setItem(STORAGE_KEYS.REVISIONS, JSON.stringify(revisions));
+    this.notify('revisions', revisions);
+  }
+
+  getNotifications() {
+    const data = localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS);
+    if (!data) return [...DEFAULT_NOTIFICATIONS];
+    try { return JSON.parse(data); } catch (e) { return [...DEFAULT_NOTIFICATIONS]; }
+  }
+
+  saveNotifications(notifs) {
+    localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify((notifs || []).slice(0, 80)));
+  }
+
+  getAIThreads() {
+    const data = localStorage.getItem(STORAGE_KEYS.AI_THREADS);
+    if (!data) return [];
+    try { return JSON.parse(data); } catch (e) { return []; }
+  }
+
+  saveAIThreads(threads) {
+    localStorage.setItem(STORAGE_KEYS.AI_THREADS, JSON.stringify((threads || []).slice(0, 30)));
   }
 
   exportAllData() {

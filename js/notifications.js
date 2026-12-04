@@ -46,8 +46,11 @@ class NotificationManager {
     return false;
   }
 
-  // Envoi d'une notification (Push Web / Service Worker / Toast fallback)
-  async sendNotification({ title, body, tag = 'ma-notif', sound = 'doux', data = {} }) {
+  // Envoi d'une notification (Push Web / Service Worker / Centre de notifications ETUD'IA)
+  async sendNotification({ title, body, tag = 'ma-notif', sound = 'doux', data = {}, type }) {
+    const inferredType = type || (sound === 'course' ? 'course' : (sound === 'task' ? 'task' : (sound === 'prayer' ? 'prayer' : 'info')));
+    this.logNotification({ title, body, type: inferredType, tag });
+
     // 1. Jouer le son approprié
     if (window.soundEngine) {
       const settings = window.appStorage.getSettings();
@@ -66,7 +69,10 @@ class NotificationManager {
       }
     }
 
-    // 2. Notification système
+    // 2. Toujours afficher un toast discret ETUD'IA dans l'application
+    this.showInAppToast(title, body);
+
+    // 3. Notification système si autorisée
     if (this.hasPermission()) {
       const options = {
         body,
@@ -76,7 +82,7 @@ class NotificationManager {
         renotify: true,
         vibrate: [200, 100, 200, 100, 200],
         data,
-        actions: [{ action: 'open', title: 'Ouvrir' }]
+        actions: [{ action: 'open', title: 'Ouvrir ETUD\'IA' }]
       };
 
       if (this.swRegistration && this.swRegistration.showNotification) {
@@ -84,9 +90,54 @@ class NotificationManager {
       } else {
         new Notification(title, options);
       }
-    } else {
-      // Fallback : Toast visuel dans l'application
-      this.showInAppToast(title, body);
+    }
+  }
+
+  logNotification({ title, body, type = 'info', tag = '' }) {
+    if (!window.appStorage || !window.appStorage.getNotifications) return;
+    const list = window.appStorage.getNotifications();
+    const item = {
+      id: 'notif_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      type,
+      title,
+      body,
+      tag,
+      createdAt: new Date().toISOString(),
+      read: false
+    };
+    list.unshift(item);
+    window.appStorage.saveNotifications(list);
+    if (window.appController && window.appController.updateNotificationBadges) {
+      window.appController.updateNotificationBadges();
+    }
+  }
+
+  getUnreadCount() {
+    if (!window.appStorage || !window.appStorage.getNotifications) return 0;
+    return window.appStorage.getNotifications().filter((n) => !n.read).length;
+  }
+
+  markAsRead(id) {
+    const list = window.appStorage.getNotifications().map((n) => (n.id === id ? { ...n, read: true } : n));
+    window.appStorage.saveNotifications(list);
+    if (window.appController && window.appController.updateNotificationBadges) {
+      window.appController.updateNotificationBadges();
+    }
+  }
+
+  markAllAsRead() {
+    const list = window.appStorage.getNotifications().map((n) => ({ ...n, read: true }));
+    window.appStorage.saveNotifications(list);
+    if (window.appController && window.appController.updateNotificationBadges) {
+      window.appController.updateNotificationBadges();
+    }
+  }
+
+  deleteNotification(id) {
+    const list = window.appStorage.getNotifications().filter((n) => n.id !== id);
+    window.appStorage.saveNotifications(list);
+    if (window.appController && window.appController.updateNotificationBadges) {
+      window.appController.updateNotificationBadges();
     }
   }
 
@@ -100,11 +151,11 @@ class NotificationManager {
     }
 
     const toast = document.createElement('div');
-    toast.className = 'pointer-events-auto bg-slate-900/95 dark:bg-slate-800/95 text-white p-4 rounded-2xl shadow-2xl border border-emerald-500/40 flex items-start gap-3 transform transition-all duration-300 translate-y-[-20px] opacity-0 backdrop-blur-md';
+    toast.className = 'pointer-events-auto bg-[#111536]/95 text-white p-4 rounded-2xl shadow-2xl border border-[#6929E8]/50 flex items-start gap-3 transform transition-all duration-300 translate-y-[-20px] opacity-0 backdrop-blur-md';
     toast.innerHTML = `
-      <div class="text-2xl mt-0.5">🔔</div>
+      <div class="w-9 h-9 rounded-xl bg-[#6929E8]/30 text-[#EDE7FF] flex items-center justify-center text-lg flex-shrink-0">🔔</div>
       <div class="flex-1">
-        <div class="font-bold text-sm text-emerald-400">${title}</div>
+        <div class="font-bold text-sm text-[#EDE7FF]">${title}</div>
         <div class="text-xs text-slate-200 mt-0.5">${body}</div>
       </div>
       <button class="text-slate-400 hover:text-white p-1 text-sm font-bold" onclick="this.parentElement.remove()">✕</button>
@@ -118,7 +169,7 @@ class NotificationManager {
     setTimeout(() => {
       toast.classList.add('opacity-0', 'translate-y-[-10px]');
       setTimeout(() => toast.remove(), 300);
-    }, 6000);
+    }, 5000);
   }
 
   // Boucle de vérification intelligente toutes les 25 secondes

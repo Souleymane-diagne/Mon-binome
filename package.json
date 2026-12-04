@@ -1,13 +1,13 @@
 {
-  "name": "mon-binome",
-  "version": "2.0.0",
-  "description": "Mon Binôme - Plateforme d'Excellence pour les Études, Prières & Vie Quotidienne",
+  "name": "etudia",
+  "version": "3.0.0",
+  "description": "ETUD'IA — Plateforme étudiante intelligente : Étudie mieux. Organise-toi. Réussis plus loin.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js"
   },
-  "keywords": ["mon-binome", "pwa", "senegal", "dakar", "student-assistant", "prayers", "timetable", "ai", "souleymane-diagne"],
+  "keywords": ["etudia", "edtech", "pwa", "student-assistant", "prayers", "timetable", "ai", "revisions", "souleymane-diagne"],
   "author": "Souleymane Diagne",
   "license": "MIT",
   "engines": {

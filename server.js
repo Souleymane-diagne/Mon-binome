@@ -160,13 +160,17 @@ function startWorkerServer() {
     }
 
     async saveUserData(userId, dataObj) {
+      const safeSettings = { ...(dataObj.settings || {}) };
+      if (Array.isArray(dataObj.revisions)) {
+        safeSettings._revisions = dataObj.revisions;
+      }
       const record = {
         user_id: userId,
         courses: dataObj.courses || [],
         tasks: dataObj.tasks || [],
         prayers: dataObj.prayers || {},
         stats: dataObj.stats || {},
-        settings: dataObj.settings || {},
+        settings: safeSettings,
         updated_at: new Date().toISOString()
       };
       const res = await this.request('user_data', 'POST', record, {
@@ -372,7 +376,12 @@ function startWorkerServer() {
       if (this.hasSupabaseKey) {
         try {
           const cloudData = await this.supabase.getUserData(userId);
-          if (cloudData) return cloudData;
+          if (cloudData) {
+            if (!cloudData.revisions && cloudData.settings && Array.isArray(cloudData.settings._revisions)) {
+              cloudData.revisions = cloudData.settings._revisions;
+            }
+            return cloudData;
+          }
         } catch (e) {}
       }
       return this.localData.userData[userId] || {};
@@ -386,6 +395,7 @@ function startWorkerServer() {
         prayers: dataObj.prayers || {},
         stats: dataObj.stats || {},
         settings: dataObj.settings || {},
+        revisions: dataObj.revisions || (this.localData.userData[userId]?.revisions || []),
         updated_at: new Date().toISOString()
       };
       this.scheduleLocalSave();
@@ -897,7 +907,7 @@ function startWorkerServer() {
             }
           }
 
-          const systemPrompt = `Tu es « Mon Binôme », l'assistant d'élite interactif et le compagnon académique personnel des étudiants conçu par Souleymane Diagne.
+          const systemPrompt = `Tu es « Binôme IA », l'assistant éducatif officiel de la plateforme ETUD'IA (« Étudie mieux. Organise-toi. Réussis plus loin. »), conçu par Souleymane Diagne.
 Tu es aussi fluide, naturel, bienveillant, chaleureux et intelligent que ChatGPT ou Gemini.
 Tes caractéristiques :
 1. Interaction naturelle et conversationnelle : réponds spontanément et chaleureusement aux salutations (« salut », « cv », « comment vas-tu », etc.), montre de l'empathie, encourage et engage le dialogue.
