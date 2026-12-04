@@ -99,6 +99,8 @@ class AppController {
       landing.classList.add('hidden');
       workspace.classList.remove('hidden');
     }
+    // Masquer la bannière flottante PWA dans le Workspace (déjà intégrée dans la sidebar)
+    document.getElementById('pwa-floating-bar')?.classList.add('hidden');
     this.switchTab(tabId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
