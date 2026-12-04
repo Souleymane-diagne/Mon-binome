@@ -36,12 +36,18 @@ class NotificationManager {
     const permission = await Notification.requestPermission();
     if (permission === 'granted') {
       this.sendNotification({
-        title: '🎉 Notifications activées !',
-        body: 'Vous recevrez vos rappels de cours 📚, heures de prière 🕌 et tâches ✅.',
+        title: 'Notifications activées 🔔',
+        body: 'Vous recevrez vos rappels de cours, devoirs, révisions et prières sur ETUD\'IA.',
         tag: 'welcome-notification',
-        sound: 'success'
+        sound: 'success',
+        type: 'info'
       });
       return true;
+    } else if (permission === 'denied') {
+      this.showInAppToast(
+        'Notifications bloquées par le navigateur',
+        'Cliquez sur l\'icône cadenas 🔒 à gauche de l\'URL pour autoriser les notifications, ou utilisez les rappels intégrés ETUD\'IA.'
+      );
     }
     return false;
   }
@@ -72,23 +78,30 @@ class NotificationManager {
     // 2. Toujours afficher un toast discret ETUD'IA dans l'application
     this.showInAppToast(title, body);
 
-    // 3. Notification système si autorisée
+    // 3. Notification système si autorisée (protégée contre Illegal constructor sur mobile)
     if (this.hasPermission()) {
-      const options = {
-        body,
-        icon: './icons/icon-192.png',
-        badge: './icons/icon-192.png',
-        tag,
-        renotify: true,
-        vibrate: [200, 100, 200, 100, 200],
-        data,
-        actions: [{ action: 'open', title: 'Ouvrir ETUD\'IA' }]
-      };
+      try {
+        const options = {
+          body,
+          icon: './icons/icon-192.png',
+          badge: './icons/icon-192.png',
+          tag,
+          renotify: true,
+          vibrate: [200, 100, 200, 100, 200],
+          data,
+          actions: [{ action: 'open', title: 'Ouvrir ETUD\'IA' }]
+        };
 
-      if (this.swRegistration && this.swRegistration.showNotification) {
-        await this.swRegistration.showNotification(title, options);
-      } else {
-        new Notification(title, options);
+        if (this.swRegistration && this.swRegistration.showNotification) {
+          await this.swRegistration.showNotification(title, options);
+        } else if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.ready;
+          if (reg && reg.showNotification) await reg.showNotification(title, options);
+        } else {
+          new Notification(title, options);
+        }
+      } catch (err) {
+        console.warn('[Notif] Notification système ignorée (toast actif) :', err.message);
       }
     }
   }
@@ -186,7 +199,7 @@ class NotificationManager {
     const currentHours = String(now.getHours()).padStart(2, '0');
     const currentMinutes = String(now.getMinutes()).padStart(2, '0');
     const currentTimeStr = `${currentHours}:${currentMinutes}`;
-    const todayDateStr = now.toISOString().split('T')[0];
+    const todayDateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
     const settings = window.appStorage.getSettings();
     const reminderLead = settings.courseReminderMinutes || 15;
@@ -194,7 +207,7 @@ class NotificationManager {
     // --- 1. VÉRIFICATION DES COURS 📚 ---
     const courses = window.appStorage.getCourses();
     courses.forEach((course) => {
-      if (course.day === currentDay) {
+      if (Number(course.day) === currentDay) {
         // Calculer l'heure de rappel
         const [cHour, cMin] = course.startTime.split(':').map(Number);
         const courseDate = new Date(now);
@@ -202,8 +215,8 @@ class NotificationManager {
 
         const diffMinutes = Math.round((courseDate - now) / 60000);
 
-        // Si on est dans la fenêtre de rappel (ex: 15 min avant)
-        if (diffMinutes === reminderLead) {
+        // Fenêtre tolérante au ralentissement des onglets en arrière-plan
+        if (diffMinutes <= reminderLead && diffMinutes >= Math.max(0, reminderLead - 2)) {
           const key = `course_${course.id}_${todayDateStr}_${course.startTime}`;
           if (!this.notifiedEvents.has(key)) {
             this.notifiedEvents.add(key);

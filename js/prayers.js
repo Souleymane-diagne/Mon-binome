@@ -45,10 +45,10 @@ class PrayerService {
       return deg(Math.acos(cosH)) / 15;
     };
 
-    // Asr (Ombre = longueur de l'objet + ombre à midi)
+    // Asr (Ombre = longueur de l'objet + ombre à midi -> angle d'élévation au-dessus de l'horizon)
     const noonAngle = Math.abs(lat - deg(decl));
-    const asrAngle = deg(Math.atan(1 + Math.tan(rad(noonAngle))));
-    const asrHA = hourAngle(asrAngle);
+    const asrAltitude = deg(Math.atan(1 / (1 + Math.tan(rad(noonAngle)))));
+    const asrHA = hourAngle(-asrAltitude);
 
     const fajrHA = hourAngle(18.0); // Fajr 18°
     const maghribHA = hourAngle(0.833); // Coucher du soleil
